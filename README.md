@@ -54,17 +54,28 @@ Uji & build: `npm test`, `npm run typecheck`, `npm run build`.
 
 ## Supabase (akun & sinkron antar perangkat)
 
-1. Buat proyek baru di supabase.com (free tier).
-2. SQL Editor → jalankan `supabase/schema.sql`.
-3. Authentication → Providers → Email aktif. Atur **Site URL** ke domain situsmu.
-4. Jalankan juga `supabase/002_community_foods.sql` (database makanan bersama).
-5. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable/anon key saja) di `.env.local`
-   atau di environment Netlify.
+Tanpa Supabase, situs tetap jalan dalam **mode lokal** (data hanya di peramban tiap orang). Untuk akun:
+
+1. Buat proyek baru di supabase.com (free tier, Rp0).
+2. SQL Editor → New query → tempel isi `supabase/schema.sql` → Run. Ulangi untuk `supabase/002_community_foods.sql`.
+3. Authentication → Sign In / Providers → Email aktif.
+   Authentication → URL Configuration: **Site URL** `https://calorie-trakcer.netlify.app`, dan tambahkan
+   `https://calorie-trakcer.netlify.app/**` di Redirect URLs.
+4. Project Settings → API Keys: salin **Project URL** dan **publishable key** (atau `anon` `public` di proyek lama).
+   Jangan pernah memakai `service_role` / secret key.
 
 ## Deploy ke Netlify
 
 Import repo ini di Netlify. Build command dan folder `dist` sudah diatur di `netlify.toml`.
-Tambahkan dua variabel Supabase di Site settings → Environment variables, lalu deploy ulang.
+Project configuration → Environment variables → tambahkan:
+
+| Key | Nilai |
+|---|---|
+| `VITE_SUPABASE_URL` | Project URL Supabase |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | publishable key (atau isi `VITE_SUPABASE_ANON_KEY` dengan anon key) |
+| `GEMINI_API_KEY` | kunci Gemini (scope Functions, rahasia) |
+
+Lalu Deploys → Trigger deploy → **Clear cache and deploy site**. Variabel `VITE_` dibaca saat build, jadi wajib deploy ulang.
 
 ### Mengaktifkan AI foto & teks
 
