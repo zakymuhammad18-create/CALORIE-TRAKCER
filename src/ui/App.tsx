@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CloudStore } from '../data/cloud-store';
+import { type CommunitySource, listCommunityFoods, shareFood } from '../data/community';
 import { LocalStore } from '../data/local-store';
 import { supabase } from '../data/supabase';
 import type { LogEntry, Store, WaterEntry, WeightEntry } from '../data/types';
 import { addDays, todayStr, uid } from '../lib/date';
-import { buildIndex, type Food, loadFoods } from '../lib/foods';
+import { buildIndex, type Food, loadFoods, normalize } from '../lib/foods';
 import { computePlan, type Profile } from '../lib/metabolic';
 import { Auth, type Session } from './Auth';
 import { Toast } from './components';
@@ -48,6 +49,9 @@ export interface AppApi {
   addWeight: (kg: number) => Promise<void>;
   saveProfile: (p: Profile) => Promise<void>;
   saveCustomFood: (f: Food) => Promise<void>;
+  /** Bagikan makanan baru ke database bersama (hanya mode akun, hanya nama yang belum ada). */
+  shareFood: (f: Food, source: CommunitySource) => void;
+  canShare: boolean;
   toggleFavorite: (id: string) => Promise<void>;
   go: (t: Tab) => void;
   notify: (text: string, undo?: () => void) => void;
@@ -107,6 +111,7 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [baseFoods, setBaseFoods] = useState<Food[] | null>(null);
   const [custom, setCustom] = useState<Food[]>([]);
+  const [community, setCommunity] = useState<Food[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('beranda');
   const [date, setDate] = useState(todayStr());
@@ -132,7 +137,8 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
         setWeights(w);
       })
       .catch((e: Error) => setError(e.message));
-  }, [store]);
+    if (session.mode === 'cloud') void listCommunityFoods().then(setCommunity);
+  }, [store, session.mode]);
 
   const refreshDay = useCallback(async () => {
     try {
@@ -153,7 +159,11 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
 
   useEffect(() => { void refreshDay(); }, [refreshDay]);
 
-  const foods = useMemo(() => (baseFoods ? [...custom, ...baseFoods] : []), [baseFoods, custom]);
+  const foods = useMemo(() => {
+    if (!baseFoods) return [];
+    const ids = new Set(custom.map((f) => f.id));
+    return [...custom, ...community.filter((f) => !ids.has(f.id)), ...baseFoods];
+  }, [baseFoods, custom, community]);
   const index = useMemo(() => buildIndex(foods), [foods]);
 
   if (error) return <Splash text={`Terjadi kesalahan: ${error}`} />;
@@ -185,6 +195,13 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
     },
     saveProfile: async (p) => { await store.saveProfile(p); setProfile(p); notify('Profil & target disimpan'); },
     saveCustomFood: async (f) => { await store.saveCustomFood(f); setCustom(await store.listCustomFoods()); },
+    canShare: session.mode === 'cloud',
+    shareFood: (f, source) => {
+      if (session.mode !== 'cloud' || f.kcal === null) return;
+      const key = `${normalize(f.n)}|${normalize(f.m ?? '')}`;
+      if (foods.some((x) => x.id !== f.id && `${normalize(x.n)}|${normalize(x.m ?? '')}` === key)) return;
+      void shareFood(f, source).then(() => setCommunity((c) => [{ ...f, id: `c-${f.id}`.slice(0, 80), src: 'community', rec: 0 }, ...c]));
+    },
     toggleFavorite: async (id) => {
       const on = !favorites.has(id);
       await store.setFavorite(id, on);

@@ -314,3 +314,4 @@ textarea { background: rgba(10, 5, 25, 0.55); border: 1px solid var(--line); bor
 .ai-total { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 12px; }
 .ai-total select { width: auto; }
 .content, .page { min-width: 0; }
+.ai-ask { width: 100%; margin-top: 10px; }

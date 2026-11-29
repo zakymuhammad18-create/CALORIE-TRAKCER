@@ -9,8 +9,8 @@ type Source = 'ai' | 'db';
 
 const EXAMPLES = ['nasi padang: nasi, rendang, sayur nangka, sambal ijo', 'ayam geprek level 3 + nasi + es teh manis', '2 gorengan bakwan dan kopi susu gula aren'];
 
-export function AiPanel({ api, onPick }: { api: AppApi; onPick: (f: Food) => void }) {
-  const [text, setText] = useState('');
+export function AiPanel({ api, onPick, initialText = '', autoRun = false }: { api: AppApi; onPick: (f: Food) => void; initialText?: string; autoRun?: boolean }) {
+  const [text, setText] = useState(initialText);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -33,6 +33,11 @@ export function AiPanel({ api, onPick }: { api: AppApi; onPick: (f: Food) => voi
   );
   const chosen = (r: (typeof rows)[number]): Nutrients => (src[r.i] === 'db' && r.match ? r.match.n : r.it);
   const total = rows.filter((r) => !skip[r.i]).reduce((t, r) => addN(t, chosen(r)), ZERO);
+
+  useEffect(() => {
+    if (autoRun && initialText.trim()) void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function run() {
     setBusy(true);
@@ -73,6 +78,7 @@ export function AiPanel({ api, onPick }: { api: AppApi; onPick: (f: Food) => voi
         createdAt: now,
       };
       await api.saveLog(e);
+      if (!useDb) api.shareFood({ ...r.food, cat: 'Dari pengguna (AI)' }, 'ai');
     }
     api.notify(`${list.length} item · ${Math.round(total.kcal)} kkal tercatat di ${MEAL_SLOTS.find((s) => s.id === slot)?.label}`);
     setRes(null);

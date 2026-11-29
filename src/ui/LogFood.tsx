@@ -17,6 +17,8 @@ export function LogFood({ api }: { api: AppApi }) {
   const [picked, setPicked] = useState<Food | null>(null);
   const [online, setOnline] = useState<{ state: 'idle' | 'loading' | 'done' | 'error'; items: Food[]; msg?: string }>({ state: 'idle', items: [] });
   const [scan, setScan] = useState(false);
+  const [aiSeed, setAiSeed] = useState({ n: 0, text: '', auto: false });
+  const askAi = (text: string) => { setAiSeed((x) => ({ n: x.n + 1, text, auto: true })); setView('ai'); };
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
@@ -26,6 +28,14 @@ export function LogFood({ api }: { api: AppApi }) {
   const byId = useMemo(() => new Map(api.foods.map((f) => [f.id, f])), [api.foods]);
   const recent = api.recentIds.map((id) => byId.get(id)).filter((f): f is Food => !!f);
   const favs = [...api.favorites].map((id) => byId.get(id)).filter((f): f is Food => !!f);
+
+  // Cari otomatis di Open Food Facts bila hasil lokal sedikit (produk kemasan dari seluruh dunia).
+  useEffect(() => {
+    if (view !== 'cari' || q.trim().length < 3 || results.length >= 8) return;
+    const t = window.setTimeout(() => { void goOnline(); }, 900);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, view, results.length]);
 
   async function goOnline() {
     setOnline({ state: 'loading', items: [] });
@@ -61,9 +71,9 @@ export function LogFood({ api }: { api: AppApi }) {
       </div>
 
       {view === 'ai' ? (
-        <AiPanel api={api} onPick={setPicked} />
+        <AiPanel key={aiSeed.n} api={api} onPick={setPicked} initialText={aiSeed.text} autoRun={aiSeed.auto} />
       ) : view === 'buat' ? (
-        <CustomFoodForm initialName={q} onSave={async (f) => { await api.saveCustomFood(f); setPicked(f); setView('cari'); }} />
+        <CustomFoodForm initialName={q} canShare={api.canShare} onSave={async (f, share) => { await api.saveCustomFood(f); if (share) api.shareFood(f, 'user'); setPicked(f); setView('cari'); }} />
       ) : (
         <>
           {view === 'cari' && q.trim().length < 2 && <p className="muted">Ketik minimal 2 huruf. Bisa pakai sebutan sehari-hari seperti “mekdi”, “nasgor”, “es teh”.</p>}
@@ -85,7 +95,8 @@ export function LogFood({ api }: { api: AppApi }) {
                   </ul>
                 </>
               )}
-              <p className="muted small">Masih tidak ketemu? <button className="link" onClick={() => setView('buat')}>Buat makanan sendiri</button> dari label kemasan atau info gerai.</p>
+              <button className="btn soft ai-ask" onClick={() => askAi(q)}>✨ Tidak ada yang pas? Hitung “{q}” dengan AI</button>
+              <p className="muted small">Atau <button className="link" onClick={() => setView('buat')}>buat makanan sendiri</button> dari label kemasan atau info gerai.</p>
             </div>
           )}
           {view === 'terakhir' && recent.length === 0 && <p className="muted">Belum ada riwayat.</p>}
@@ -158,7 +169,10 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
     if (!total) return;
     setBusy(true);
     try {
-      if (food.id.startsWith('off-') && !api.foods.some((f) => f.id === food.id)) await api.saveCustomFood({ ...food, custom: 1 });
+      if (food.id.startsWith('off-') && !api.foods.some((f) => f.id === food.id)) {
+        await api.saveCustomFood({ ...food, custom: 1 });
+        api.shareFood(food, 'off');
+      }
       const e: LogEntry = {
         id: entry?.id ?? uid(),
         date,
@@ -276,8 +290,9 @@ export function Stepper({ label, value, step, min, onChange, hint }: { label: st
   );
 }
 
-function CustomFoodForm({ initialName, onSave }: { initialName: string; onSave: (f: Food) => Promise<void> }) {
+function CustomFoodForm({ initialName, canShare, onSave }: { initialName: string; canShare: boolean; onSave: (f: Food, share: boolean) => Promise<void> }) {
   const [v, setV] = useState({ n: initialName, m: '', b: 'porsi' as Basis, sg: '', kcal: '', p: '', c: '', f: '' });
+  const [share, setShare] = useState(true);
   const ok = v.n.trim() && Number(v.kcal) > 0 && (v.b === 'porsi' || Number(v.sg) > 0);
   return (
     <form className="card" onSubmit={async (e) => {
@@ -289,7 +304,7 @@ function CustomFoodForm({ initialName, onSave }: { initialName: string; onSave: 
         kcal: Number(v.kcal) * per, p: (Number(v.p) || 0) * per, c: (Number(v.c) || 0) * per, f: (Number(v.f) || 0) * per,
         conf: 'U', v: 'umum', s: ['utama', 'snack'], d: v.b === 'ml' ? 1 : 0, a: [], rec: 0,
         sg: v.b === 'porsi' ? undefined : Number(v.sg), sl: v.b === 'porsi' ? '1 porsi' : `1 sajian (${v.sg} ${v.b})`, custom: 1,
-      });
+      }, canShare && share);
     }}>
       <h3>Buat makanan sendiri</h3>
       <p className="muted small">Isi dari label kemasan atau info gizi gerai. Tersimpan di akunmu dan muncul di pencarian.</p>
@@ -309,6 +324,9 @@ function CustomFoodForm({ initialName, onSave }: { initialName: string; onSave: 
         <label>Karbo g<input type="number" inputMode="decimal" value={v.c} onChange={(e) => setV({ ...v, c: e.target.value })} /></label>
         <label>Lemak g<input type="number" inputMode="decimal" value={v.f} onChange={(e) => setV({ ...v, f: e.target.value })} /></label>
       </div>
+      {canShare && (
+        <label className="check small"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Bagikan ke database bersama agar pengguna lain bisa menemukannya</label>
+      )}
       <button className="btn primary" disabled={!ok}>Simpan & catat</button>
     </form>
   );

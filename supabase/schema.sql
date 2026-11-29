@@ -76,3 +76,5 @@ begin
 end $$;
 
 commit;
+
+-- Database makanan bersama: jalankan juga supabase/002_community_foods.sql
