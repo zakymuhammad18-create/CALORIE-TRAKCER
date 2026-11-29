@@ -294,3 +294,23 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--accent);
   .ring-num { font-size: 1.8rem; }
   .nutri-total b { font-size: 1.05rem; }
 }
+
+/* ---- AI foto & teks ---- */
+.ai-panel { display: grid; gap: 16px; }
+.ai-input { display: grid; gap: 10px; }
+.ai-input h3 { margin: 0; }
+textarea { background: rgba(10, 5, 25, 0.55); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; color: var(--text); width: 100%; font: inherit; resize: vertical; }
+.ai-photo { position: relative; display: grid; place-items: center; min-height: 120px; border: 1.5px dashed var(--line); border-radius: 16px; background: rgba(255, 255, 255, 0.03); cursor: pointer; overflow: hidden; color: var(--muted); font-weight: 600; }
+.ai-photo img { width: 100%; max-height: 280px; object-fit: cover; }
+.ai-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ai-items { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.ai-items li { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.03); }
+.ai-items li.off { opacity: 0.45; }
+.ai-item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ai-item-head label.check { margin: 0; }
+.ai-kcal { white-space: nowrap; }
+.ai-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.ai-actions .seg button { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ai-total { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 12px; }
+.ai-total select { width: auto; }
+.content, .page { min-width: 0; }

@@ -19,9 +19,14 @@ Penerus [NOURISH](https://github.com/zakymuhammad18-create/NOURISH) dengan mekan
   skor memperhitungkan tujuan (protein padat saat diet), profil pekerjaan (kantoran, lapangan, pelajar, guru, bos),
   kualitas data, dan menu yang baru dimakan. Mode “Masak” menyusun piring dari makanan inti. Berganti tiap jam.
 - **Database**: 6.400+ item dari katalog NOURISH V26 + makanan inti dengan satuan rumah tangga.
-  Setiap item diberi label tingkat keyakinan (Data resmi / Dihitung dari resep / Estimasi). Pencarian
+  Setiap item diberi label tingkat keyakinan (Data resmi / Dihitung dari resep / Estimasi / Estimasi AI). Pencarian
   memahami sebutan sehari-hari (“mekdi”, “nasgor”, “telor”). Produk yang belum ada bisa dicari online di
   Open Food Facts atau di-scan barcodenya, atau dibuat sendiri.
+- **AI foto & teks (Google Gemini, gratis)**: foto piring atau tulis menunya ("nasi padang rendang + es teh").
+  AI memecah per komponen dengan perkiraan gram, kalori, dan makro. Tiap komponen bisa dicocokkan dengan
+  database (gram dari AI × gizi per 100 g yang lebih akurat), diubah porsinya, atau dicatat sekaligus.
+- **Semua item punya kalori & makro.** Item yang di NOURISH kosong diisi "Estimasi AI" (label terpisah, tidak
+  masuk rekomendasi); makro yang hilang dilengkapi dari sisa energi.
 - **Akun**: Supabase Auth (email + kata sandi), data per akun dengan Row Level Security.
   Tanpa konfigurasi Supabase, aplikasi berjalan dalam **mode lokal** (data di peramban).
 
@@ -48,6 +53,18 @@ Uji & build: `npm test`, `npm run typecheck`, `npm run build`.
 Import repo ini di Netlify. Build command dan folder `dist` sudah diatur di `netlify.toml`.
 Tambahkan dua variabel Supabase di Site settings → Environment variables, lalu deploy ulang.
 
+### Mengaktifkan AI foto & teks
+
+1. Buka [Google AI Studio](https://aistudio.google.com/apikey) → **Create API key** (gratis, tanpa kartu).
+2. Netlify → Site configuration → Environment variables → tambah `GEMINI_API_KEY` (scope: Functions). Opsional:
+   `GEMINI_MODEL` (bawaan `gemini-2.5-flash`).
+3. Deploy ulang. Kunci hanya dipakai di `netlify/functions/ai-estimate.mjs` dan tidak pernah sampai ke browser.
+   Bila Supabase aktif, hanya pengguna yang login yang bisa memakai fungsi ini.
+
+Catatan: free tier Gemini punya batas permintaan per menit/hari, dan Google dapat memakai data free tier untuk
+meningkatkan layanannya. Jangan unggah foto berisi data pribadi. Fitur AI tidak berjalan di `npm run dev`
+(pakai `netlify dev` bila ingin mencoba lokal).
+
 ## Database makanan
 
 `public/foods.json` dibangun oleh `scripts/build-foods.mjs` dari ekspor katalog NOURISH
@@ -59,6 +76,7 @@ Tambahkan dua variabel Supabase di Site settings → Environment variables, lalu
 | Dihitung dari resep | Dihitung dari komposisi bahan |
 | Estimasi referensi | Estimasi dari referensi yang belum diverifikasi vendor |
 | Estimasi menu serupa | Disalin dari menu bernama sama di gerai yang sama |
+| Estimasi AI | Item yang gizinya kosong di NOURISH, diisi estimasi AI per porsi khas Indonesia (`data/ai-estimates-*.tsv`). Bisa dicatat, tidak dipakai untuk rekomendasi |
 | Diisi sendiri | Dimasukkan pengguna |
 
 Sumber: USDA FoodData Central (CC0), Open Food Facts (ODbL — atribusi wajib), informasi gizi publik merchant,

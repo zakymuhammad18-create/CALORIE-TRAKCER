@@ -5,10 +5,11 @@ import {
   addN, type Basis, EXTRAS, extraNutrients, type Food, fmt, nutrientsFor, portionOptions, search, VENUE_LABEL, ZERO,
 } from '../lib/foods';
 import { lookupBarcode, searchOff } from '../lib/off';
+import { AiPanel } from './AiLog';
 import type { AppApi } from './App';
 import { ConfBadge, Sheet } from './components';
 
-type View = 'cari' | 'terakhir' | 'favorit' | 'buat';
+type View = 'cari' | 'ai' | 'terakhir' | 'favorit' | 'buat';
 
 export function LogFood({ api }: { api: AppApi }) {
   const [q, setQ] = useState('');
@@ -36,7 +37,7 @@ export function LogFood({ api }: { api: AppApi }) {
     }
   }
 
-  const list = view === 'cari' ? results : view === 'terakhir' ? recent : favs;
+  const list = view === 'cari' ? results : view === 'terakhir' ? recent : view === 'favorit' ? favs : [];
 
   return (
     <div className="page">
@@ -49,16 +50,19 @@ export function LogFood({ api }: { api: AppApi }) {
         <span>🔍</span>
         <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); setView('cari'); }} placeholder="mis. nasi goreng, ayam geprek, kopi susu gula aren, mekdi…" />
         {q && <button className="icon-btn" onClick={() => setQ('')} aria-label="Hapus">✕</button>}
+        <button className="icon-btn" onClick={() => setView('ai')} title="Foto / teks AI" aria-label="Foto atau teks AI">📷</button>
         <button className="icon-btn" onClick={() => setScan(true)} title="Scan barcode" aria-label="Scan barcode">▥</button>
       </div>
 
       <div className="tabs">
-        {([['cari', 'Hasil cari'], ['terakhir', 'Terakhir'], ['favorit', 'Favorit'], ['buat', '+ Buat sendiri']] as [View, string][]).map(([k, l]) => (
+        {([['cari', 'Hasil cari'], ['ai', '✨ Foto / teks AI'], ['terakhir', 'Terakhir'], ['favorit', 'Favorit'], ['buat', '+ Buat sendiri']] as [View, string][]).map(([k, l]) => (
           <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>
         ))}
       </div>
 
-      {view === 'buat' ? (
+      {view === 'ai' ? (
+        <AiPanel api={api} onPick={setPicked} />
+      ) : view === 'buat' ? (
         <CustomFoodForm initialName={q} onSave={async (f) => { await api.saveCustomFood(f); setPicked(f); setView('cari'); }} />
       ) : (
         <>
