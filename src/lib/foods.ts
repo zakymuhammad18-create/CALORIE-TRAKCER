@@ -8,7 +8,7 @@ export type Slot = 'sarapan' | 'snack' | 'utama';
  * C = estimasi referensi, E = estimasi dari menu bernama sama di gerai yang sama,
  * U = diisi pengguna, null = gizi belum tersedia.
  */
-export type Confidence = 'A' | 'B' | 'C' | 'E' | 'U';
+export type Confidence = 'A' | 'B' | 'C' | 'E' | 'AI' | 'U';
 
 export interface Food {
   id: string;
@@ -39,6 +39,8 @@ export interface Food {
   u?: { l: string; g: number }[];
   /** Dasar estimasi. */
   ref?: string;
+  /** 1 = sebagian makro dihitung otomatis dari sisa energi */
+  mx?: 1;
   core?: 1;
   /** Makanan buatan pengguna. */
   custom?: 1;
@@ -58,6 +60,7 @@ export const CONF_LABEL: Record<Confidence, string> = {
   B: 'Dihitung dari resep',
   C: 'Estimasi referensi',
   E: 'Estimasi menu serupa',
+  AI: 'Estimasi AI',
   U: 'Diisi sendiri',
 };
 

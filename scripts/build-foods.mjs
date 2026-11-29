@@ -10,9 +10,10 @@
  *    (kaki lima, warteg, padang, merchant mall/restoran, kemasan, masak);
  *  - estimasi berbasis kemiripan nama untuk item yang gizinya kosong,
  *    diberi label tingkat keyakinan "E" dan tidak masuk rekomendasi;
+ *  - estimasi AI (data/ai-estimates-*.tsv) untuk sisa item kosong, label "AI";
  *  - makanan inti harian dengan satuan rumah tangga (lihat core-foods.mjs).
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { CORE_FOODS } from './core-foods.mjs';
 
@@ -260,6 +261,51 @@ for (const x of out) {
 }
 for (const k of known) delete k._t;
 
+// ---- Estimasi AI untuk sisa item tanpa gizi (data/ai-estimates-*.tsv) ----
+// Format: id \t kcal \t protein \t karbo \t lemak [\t berat_sajian \t label_sajian]
+// Nilai per porsi untuk basis "porsi", per 100 g/ml untuk basis g/ml.
+const aiRows = new Map();
+for (const file of readdirSync('data').filter((f) => /^ai-estimates-\d+\.tsv$/.test(f)).sort()) {
+  for (const line of readFileSync(`data/${file}`, 'utf8').split('\n')) {
+    if (!line.trim() || line.startsWith('#')) continue;
+    const [id, kcal, p, c, f, sg, sl] = line.split('\t');
+    aiRows.set(id, { kcal: +kcal, p: +p, c: +c, f: +f, sg: sg ? +sg : null, sl: sl || null });
+  }
+}
+let aiFilled = 0;
+const atwaterWarn = [];
+for (const x of out) {
+  if (x.kcal !== null) continue;
+  const e = aiRows.get(x.id);
+  if (!e) continue;
+  if (![e.kcal, e.p, e.c, e.f].every(Number.isFinite)) throw new Error(`Estimasi AI tidak valid: ${x.id}`);
+  const atw = 4 * e.p + 4 * e.c + 9 * e.f;
+  if (e.kcal > 20 && Math.abs(atw - e.kcal) / e.kcal > 0.2) atwaterWarn.push(`${x.id} ${x.n}: ${e.kcal} vs ${atw}`);
+  Object.assign(x, { kcal: e.kcal, p: e.p, c: e.c, f: e.f, conf: 'AI', rec: 0 });
+  if (x.b !== 'porsi' && e.sg) {
+    x.sg = e.sg;
+    x.sl = e.sl ?? `1 porsi (${e.sg} ${x.b})`;
+    delete x.se;
+  }
+  aiFilled += 1;
+}
+// ---- Makro yang kosong: lengkapi dari sisa energi (Atwater) ----
+// Satu makro kosong -> sisa kalori dibagi 4 atau 9. Beberapa kosong -> sisa energi
+// dibagi dengan pola umum (minuman: karbo; makanan: P 15% / K 50% / L 35%).
+let macroFilled = 0;
+for (const x of out) {
+  const keys = ['p', 'c', 'f'].filter((k) => x[k] === null || x[k] === undefined);
+  if (!keys.length || x.kcal === null) continue;
+  const used = (x.p ?? 0) * 4 + (x.c ?? 0) * 4 + (x.f ?? 0) * 9;
+  const rest = Math.max(0, x.kcal - used);
+  const share = x.d ? { p: 0.02, c: 0.9, f: 0.08 } : { p: 0.15, c: 0.5, f: 0.35 };
+  const tot = keys.reduce((a, k) => a + share[k], 0);
+  for (const k of keys) x[k] = r1((rest * share[k]) / tot / (k === 'f' ? 9 : 4));
+  x.mx = 1; // makro sebagian dihitung otomatis
+  macroFilled += 1;
+}
+if (atwaterWarn.length) console.warn('Atwater menyimpang >20%:\n' + atwaterWarn.join('\n'));
+
 // ---- Makanan inti harian (satuan rumah tangga, gizi per 100 g) ----
 for (const cf of CORE_FOODS) out.unshift({ ...cf, core: 1 });
 
@@ -267,6 +313,9 @@ const stats = {
   total: out.length,
   withNutrition: out.filter((x) => x.kcal !== null).length,
   estimatedBySimilarity: estimated,
+  estimatedByAI: aiFilled,
+  macrosCompleted: macroFilled,
+  missingMacros: out.filter((x) => x.p === null || x.c === null || x.f === null).length,
   stillUnknown: out.filter((x) => x.kcal === null).length,
   recommendable: out.filter((x) => x.rec).length,
   byVenue: out.reduce((a, x) => ((a[x.v] = (a[x.v] ?? 0) + 1), a), {}),

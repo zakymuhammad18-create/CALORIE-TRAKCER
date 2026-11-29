@@ -96,7 +96,7 @@ interface Ctx {
 function eligible(f: Food, slot: MealSlot, ctx: Ctx): boolean {
   if (f.kcal === null || f.p === null || f.c === null || f.f === null) return false;
   if (!(f.rec || f.core)) return false;
-  if (f.conf === 'E' || f.conf === null) return false;
+  if (f.conf === 'E' || f.conf === 'AI' || f.conf === null) return false;
   if (!f.s.includes(FOOD_SLOT[slot])) return false;
   const main = slot === 'siang' || slot === 'malam' || slot === 'sarapan';
   if (main && f.d) return false;

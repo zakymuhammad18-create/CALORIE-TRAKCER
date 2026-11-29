@@ -131,6 +131,7 @@ input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--accent);
 .badge-B { background: rgba(94, 234, 212, 0.16); color: #5eead4; }
 .badge-C { background: rgba(253, 230, 138, 0.15); color: #fde68a; }
 .badge-E { background: rgba(192, 132, 252, 0.18); color: #d8b4fe; }
+.badge-AI { background: rgba(244, 114, 182, 0.16); color: #f9a8d4; }
 .badge-U { background: rgba(147, 197, 253, 0.16); color: #93c5fd; }
 .badge-none { background: rgba(251, 113, 133, 0.15); color: #fda4af; }
 

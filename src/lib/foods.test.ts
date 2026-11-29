@@ -33,4 +33,15 @@ describe('foods', () => {
     expect(search(idx, 'mekdi').some((f) => /mcdonald/i.test(f.m ?? ''))).toBe(true);
     expect(search(idx, 'telor')[0]!.n.toLowerCase()).toContain('telur');
   });
+
+  it('semua makanan punya kalori dan makro lengkap', () => {
+    const blank = foods.filter((f) => [f.kcal, f.p, f.c, f.f].some((v) => v === null || v === undefined || !Number.isFinite(v)));
+    expect(blank.map((f) => f.n)).toEqual([]);
+  });
+
+  it('estimasi AI tidak masuk rekomendasi', () => {
+    const ai = foods.filter((f) => f.conf === 'AI');
+    expect(ai.length).toBeGreaterThan(1000);
+    expect(ai.every((f) => f.rec === 0)).toBe(true);
+  });
 });
