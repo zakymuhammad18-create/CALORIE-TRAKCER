@@ -134,7 +134,7 @@ export function PlanSummary({ p }: { p: Profile }) {
   return (
     <div className="plan-summary">
       <div className="plan-big">
-        <span className="muted">Target harian</span>
+        <span className="muted">Target harian{plan.custom ? ' (diatur manual)' : ''}</span>
         <b>{plan.targetKcal.toLocaleString('id-ID')} <small>kkal</small></b>
         <span className={plan.deltaKcal < 0 ? 'neg' : plan.deltaKcal > 0 ? 'pos' : 'muted'}>
           {plan.deltaKcal < 0 ? `Defisit ${Math.abs(plan.deltaKcal)} kkal` : plan.deltaKcal > 0 ? `Surplus ${plan.deltaKcal} kkal` : 'Seimbang'}
@@ -151,6 +151,32 @@ export function PlanSummary({ p }: { p: Profile }) {
       {plan.weeksToTarget !== null && <p className="small">Perkiraan mencapai {p.targetWeightKg} kg dalam ±{plan.weeksToTarget} minggu ({plan.kgPerWeek > 0 ? '+' : ''}{plan.kgPerWeek.toLocaleString('id-ID')} kg/minggu).</p>}
       {plan.warnings.map((w) => <p key={w} className="warn small">⚠️ {w}</p>)}
       <p className="muted tiny">BMR: rumus Mifflin-St Jeor. Semua angka adalah estimasi; kebutuhan tiap orang bisa berbeda ±10%. Sesuaikan setelah 2–3 minggu berdasarkan perubahan berat nyata.</p>
+    </div>
+  );
+}
+
+/** Target harian yang bisa diedit sendiri: kalori dan air. Kosongkan = otomatis. */
+export function TargetFields({ p, set }: { p: Profile; set: Set }) {
+  const auto = computePlan({ ...p, customKcal: null, waterTargetMl: null });
+  return (
+    <div className="target-fields">
+      <div className="grid2">
+        <label>Target kalori harian (kkal)
+          <input type="number" inputMode="numeric" min={500} max={8000} step={10} placeholder={`Otomatis: ${auto.targetKcal}`}
+            value={p.customKcal ?? ''} onChange={(e) => set({ customKcal: e.target.value === '' ? null : Math.round(num(e.target.value)) || null })} />
+        </label>
+        <label>Target air harian (ml)
+          <input type="number" inputMode="numeric" min={500} max={8000} step={50} placeholder={`Otomatis: ${auto.waterMl}`}
+            value={p.waterTargetMl ?? ''} onChange={(e) => set({ waterTargetMl: e.target.value === '' ? null : Math.round(num(e.target.value)) || null })} />
+        </label>
+      </div>
+      <div className="chips">
+        {[-500, -250, 250, 500].map((d) => (
+          <button key={d} type="button" onClick={() => set({ customKcal: Math.max(500, (p.customKcal ?? auto.targetKcal) + d) })}>{d > 0 ? '+' : ''}{d} kkal</button>
+        ))}
+        {(p.customKcal || p.waterTargetMl) && <button type="button" onClick={() => set({ customKcal: null, waterTargetMl: null })}>↺ Kembali ke otomatis</button>}
+      </div>
+      <p className="muted tiny">Kosongkan untuk memakai hitungan otomatis dari data tubuh dan tujuan. Protein, karbo, dan lemak menyesuaikan target kalori yang kamu pilih.</p>
     </div>
   );
 }

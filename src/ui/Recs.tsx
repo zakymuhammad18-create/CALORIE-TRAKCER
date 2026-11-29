@@ -6,6 +6,7 @@ import { PERSONA, type Persona, type Profile } from '../lib/metabolic';
 import { msToNextRotation, recommend, type Suggestion } from '../lib/recommend';
 import type { AppApi } from './App';
 import { Card, ConfBadge } from './components';
+import { FastingMini } from './Fasting';
 
 const VENUE_ICON: Record<string, string> = {
   kakilima: '🛺', warteg: '🍛', padang: '🍲', merchant: '🏬', kemasan: '🏪', masak: '🍳', umum: '🥘', racik: '🍳',
@@ -64,6 +65,7 @@ export function Recs({ api }: { api: AppApi }) {
         <h1>Rekomendasi menu hari ini</h1>
         <p className="muted">Disusun dari sisa kalorimu ({Math.max(0, Math.round(api.plan.targetKcal - todayLogs.reduce((s, l) => s + l.kcal, 0))).toLocaleString('id-ID')} kkal) dan dibagi ke waktu makan yang tersisa. Berganti dalam {mins} menit.</p>
       </header>
+      <FastingMini api={api} />
       <div className="filters">
         <label>Untuk
           <select value={persona} onChange={(e) => setPersona(e.target.value as Persona)}>

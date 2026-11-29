@@ -93,11 +93,41 @@ const WORD = {
   crust: 'kulit pai', filling: 'isian', topping: 'topping', with: 'dengan', without: 'tanpa', and: 'dan', or: 'atau', added: 'tambahan', from: 'dari',
 };
 
+const WORD2 = {
+  wholemeal: 'gandum utuh', wholegrain: 'gandum utuh', roll: 'roti gulung', bun: 'roti bun', buns: 'roti bun', pasta: 'pasta', sauerkraut: 'asinan kubis',
+  homemade: 'buatan rumah', boiled: 'rebus', steamed: 'kukus', stewed: 'direbus lama', prepared: 'disiapkan', frozen: 'beku', dish: 'hidangan',
+  stew: 'semur', casserole: 'kaserol', meatballs: 'bakso', meatball: 'bakso', dumplings: 'pangsit', dumpling: 'pangsit', pancake: 'panekuk', omelette: 'omelet',
+  porridge: 'bubur', gruel: 'bubur', fillet: 'fillet', minced: 'cincang', strips: 'potongan', cutlet: 'kutlet', schnitzel: 'schnitzel', goulash: 'gulai ala Eropa',
+  salad: 'salad', vegetables: 'sayuran', vegetable: 'sayur', mixed: 'campur', fruit: 'buah', nectar: 'nektar', spread: 'olesan', curd: 'dadih', quark: 'quark',
+  semolina: 'semolina', millet: 'jewawut', barley: 'jelai', rye: 'gandum hitam (rye)', spelt: 'spelt', buckwheat: 'soba (buckwheat)', lentil: 'lentil',
+  chickpea: 'kacang arab', chickpeas: 'kacang arab', soybean: 'kedelai', walnut: 'kenari', walnuts: 'kenari', hazelnut: 'hazelnut', hazelnuts: 'hazelnut',
+  pistachio: 'pistachio', sunflower: 'bunga matahari', pumpkin: 'labu', poppy: 'opium (poppy)', linseed: 'biji rami', flaxseed: 'biji rami', yeast: 'ragi',
+  dough: 'adonan', pastry: 'pastri', puff: 'puff', tart: 'tart', strudel: 'strudel', gateau: 'kue tart', biscuits: 'biskuit', wafer: 'wafer', wafers: 'wafer',
+  pudding: 'puding', custard: 'vla', jelly: 'jeli', compote: 'kolak buah (kompot)', marmalade: 'marmalade', liqueur: 'likeur', lemonade: 'limun',
+  smoothie: 'smoothie', shake: 'shake', cocoa: 'kakao', infusion: 'seduhan', herbal: 'herbal', sparkling: 'bersoda', still: 'tanpa soda', mineral: 'mineral',
+  sweet: 'manis', sour: 'asam', spicy: 'pedas', hot: 'panas', cold: 'dingin', breaded: 'bertepung', stuffed: 'isi', filled: 'isi', coated: 'berlapis',
+  dried: 'kering', pickled: 'acar', salted: 'asin', smoked: 'asap', cured: 'diawetkan', marinated: 'dimarinasi', grated: 'parut', sliced: 'iris',
+  whipped: 'kocok', melted: 'leleh', soured: 'asam', skimmed: 'skim', semi: 'semi', ultra: 'ultra', heat: 'panas', treated: 'diolah', fermented: 'fermentasi',
+  tenderloin: 'has dalam', escalope: 'eskalop', knuckle: 'kaki (knuckle)', liver: 'hati', sausage: 'sosis', sausages: 'sosis', salami: 'salami', mince: 'daging cincang',
+  carp: 'ikan mas', pike: 'ikan pike', perch: 'ikan perch', plaice: 'ikan plaice', haddock: 'ikan haddock', saithe: 'ikan saithe', eel: 'belut', mussels: 'kerang',
+  prawns: 'udang', shrimps: 'udang', squid: 'cumi', calamari: 'cumi', octopus: 'gurita', crab: 'kepiting', caviar: 'kaviar', roe: 'telur ikan',
+};
+Object.assign(WORD, WORD2);
 const ORDER = ['raw', 'cooked'];
+// Kata benda di akhir frasa Inggris dipindah ke depan (pola Indonesia: "Sunflower seeds" -> "Biji bunga matahari").
+const NOUN = new Set(['bread', 'roll', 'rolls', 'bun', 'buns', 'seeds', 'seed', 'juice', 'milk', 'cheese', 'cake', 'cakes', 'soup', 'sauce', 'oil', 'flour', 'sausage', 'sausages', 'salad', 'pudding', 'porridge', 'stew', 'pie', 'tart', 'biscuits', 'cookies', 'crackers', 'chips', 'nuts', 'beans', 'peas', 'rice', 'noodles', 'pasta', 'fillet', 'meat', 'liver', 'tea', 'coffee', 'yogurt', 'yoghurt', 'cream', 'butter', 'jam', 'jelly', 'drink', 'beer', 'wine', 'water', 'meatballs', 'dumplings', 'pancake', 'pancakes', 'omelette', 'fish', 'potatoes', 'potato', 'vegetables', 'egg', 'eggs', 'chicken', 'beef', 'pork', 'lamb', 'shake', 'smoothie', 'muesli', 'cereal', 'wafer', 'wafers', 'pastry', 'dough', 'spread', 'nectar']);
+function reorder(words) {
+  if (words.length >= 2 && words.length <= 4 && NOUN.has(words[words.length - 1]) && !words.some((w) => ['with', 'and', 'in', 'of', 'or', 'without'].includes(w))) {
+    return [words[words.length - 1], ...words.slice(0, -1)];
+  }
+  return words;
+}
 function tr(part) {
   const lower = part.toLowerCase().trim();
   if (PHRASE[lower]) return PHRASE[lower];
-  const words = lower.split(/\s+/);
+  const w = lower.indexOf(' with ');
+  if (w > 0) return `${tr(lower.slice(0, w))} dengan ${tr(lower.slice(w + 6))}`;
+  const words = reorder(lower.split(/\s+/));
   const out = words.map((w) => {
     const bare = w.replace(/[()]/g, '');
     if (WORD[bare] !== undefined && WORD[bare] !== '') return w.replace(bare, WORD[bare]);
@@ -112,6 +142,15 @@ function drinkOf(name) {
 }
 
 const shortId = (s) => 'u' + createHash('sha1').update(s).digest('base64url').slice(0, 8);
+
+/** Terjemahkan nama Inggris (dipisah koma) ke bahasa Indonesia sebisanya. */
+export function translateEn(name) {
+  const parts = name.split(',').map((x) => x.trim()).filter(Boolean);
+  const head = parts.filter((x) => !ORDER.includes(x.toLowerCase()));
+  const tail = parts.filter((x) => ORDER.includes(x.toLowerCase()));
+  const t = head.concat(tail).map(tr).join(', ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 
 export function loadUsdaFoods(path = 'data/usda-sr-legacy.csv') {
   const lines = readFileSync(path, 'utf8').trim().split('\n').slice(1);

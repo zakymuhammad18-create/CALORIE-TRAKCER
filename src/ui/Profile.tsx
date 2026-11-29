@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { type Profile, validateProfile } from '../lib/metabolic';
 import type { AppApi } from './App';
 import { Card } from './components';
-import { BodyFields, GoalFields, LifestyleFields, PlanSummary, PreferenceFields } from './ProfileFields';
+import { BodyFields, GoalFields, LifestyleFields, PlanSummary, PreferenceFields, TargetFields } from './ProfileFields';
 
 export function ProfilePage({ api }: { api: AppApi }) {
   const [p, setP] = useState<Profile>(api.profile);
@@ -23,6 +23,7 @@ export function ProfilePage({ api }: { api: AppApi }) {
         <div>
           <Card title="Data tubuh" icon="🧍"><BodyFields p={p} set={set} /></Card>
           <Card title="Tujuan & intensitas" icon="🎯"><GoalFields p={p} set={set} /></Card>
+          <Card title="Target harian (bisa diedit)" icon="✏️"><TargetFields p={p} set={set} /></Card>
           <Card title="Keseharian" icon="💼"><LifestyleFields p={p} set={set} /></Card>
           <Card title="Preferensi" icon="⚙️"><PreferenceFields p={p} set={set} /></Card>
         </div>

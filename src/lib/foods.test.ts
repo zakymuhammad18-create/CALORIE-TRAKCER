@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { buildIndex, extraNutrients, nutrientsFor, portionOptions, search, type Food } from './foods';
+import { aiBuffer, buildIndex, extraNutrients, hydrate, nutrientsFor, portionOptions, search, type Food } from './foods';
 
-const foods = (JSON.parse(readFileSync('public/foods.json', 'utf8')) as { items: Food[] }).items;
+const foods = (JSON.parse(readFileSync('public/foods.json', 'utf8')) as { items: Food[] }).items.map(hydrate);
 const idx = buildIndex(foods);
 
 describe('foods', () => {
@@ -43,5 +43,15 @@ describe('foods', () => {
     const ai = foods.filter((f) => f.conf === 'AI');
     expect(ai.length).toBeGreaterThan(1000);
     expect(ai.every((f) => f.rec === 0)).toBe(true);
+  });
+  it('buffer estimasi AI: +25% di bawah 300 kkal, +75–100 kkal di atasnya', () => {
+    expect(aiBuffer(100)).toBe(25);
+    expect(aiBuffer(300)).toBe(75);
+    expect(aiBuffer(500)).toBe(85);
+    expect(aiBuffer(1200)).toBe(100);
+    const ai = nutrientsFor({ b: 'porsi', kcal: 400, p: 20, c: 40, f: 15, conf: 'AI' }, 1);
+    expect(ai?.kcal).toBe(480);
+    expect(ai?.p).toBeCloseTo(24, 5);
+    expect(nutrientsFor({ b: 'porsi', kcal: 400, p: 20, c: 40, f: 15, conf: 'A' }, 1)?.kcal).toBe(400);
   });
 });
