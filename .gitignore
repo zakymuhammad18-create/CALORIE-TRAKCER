@@ -1,0 +1,6 @@
+node_modules
+dist
+.env
+.env.local
+data/nourish-v26-export.json
+*.log
