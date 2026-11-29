@@ -1,0 +1,229 @@
+# Produk minimarket (estimasi AI per kemasan/sajian umum)
+@ m=Indomie; cat=Mi instan; v=kemasan; b=porsi; s=utama,snack; d=0
+Indomie Goreng Original (1 bungkus 85 g)|380|8|54|14|1 bungkus
+Indomie Goreng Rendang|390|8|54|15|1 bungkus
+Indomie Goreng Aceh|390|8|55|15|1 bungkus
+Indomie Goreng Ayam Geprek|380|8|54|14|1 bungkus
+Indomie Goreng Jumbo (127 g)|560|11|80|21|1 bungkus
+Indomie Goreng Pedas|390|8|54|15|1 bungkus
+Indomie Hype Abis Ayam Geprek|430|9|58|18|1 bungkus
+Indomie Kuah Ayam Bawang|320|7|46|12|1 bungkus
+Indomie Kuah Soto|320|7|46|12|1 bungkus
+Indomie Kuah Kari Ayam|360|7|48|15|1 bungkus
+Indomie Kuah Rasa Kaldu Ayam|320|7|46|12|1 bungkus
+Indomie Kuah Seblak Hot Jeletot|350|7|48|14|1 bungkus
+Indomie Kuah Empal Gentong|340|7|47|13.5|1 bungkus
+Indomie Kuah Mi Cakalang|330|7|47|12.5|1 bungkus
+Indomie Kuah Rawon|330|7|47|12.5|1 bungkus
+@ m=Mie Sedaap
+Mie Sedaap Goreng|400|8|54|17|1 bungkus
+Mie Sedaap Goreng Korean Spicy|420|8|56|18|1 bungkus
+Mie Sedaap Kuah Soto|340|7|47|13.5|1 bungkus
+Mie Sedaap Kuah Ayam Bawang|340|7|47|13.5|1 bungkus
+Mie Sedaap Kari Spesial|380|7|49|17|1 bungkus
+Mie Sedaap Cup Goreng|330|6|44|14.5|1 cup
+@ m=Sarimi
+Sarimi Isi 2 Goreng|640|12|88|27|1 bungkus (2 keping)
+Sarimi Isi 2 Kuah Soto Koya|560|11|78|22|1 bungkus (2 keping)
+@ m=Pop Mie
+Pop Mie Rasa Ayam|250|5|33|11|1 cup
+Pop Mie Rasa Baso|250|5|33|11|1 cup
+Pop Mie Goreng Spesial|320|6|40|15|1 cup
+Pop Mie Pedas Dower|260|5|34|11.5|1 cup
+@ m=Samyang
+Samyang Hot Chicken Ramen (140 g)|530|12|85|16|1 bungkus
+Samyang Carbonara|550|12|86|17|1 bungkus
+Samyang 2x Spicy|530|12|85|16|1 bungkus
+@ m=Lemonilo
+Lemonilo Mie Goreng|330|9|50|10|1 bungkus
+Lemonilo Mie Kuah Ayam Bawang|310|9|48|9|1 bungkus
+@ m=Sari Roti; cat=Roti kemasan; v=kemasan; s=sarapan,snack
+Sari Roti Tawar (2 lembar)|140|4.5|26|2|2 lembar
+Sari Roti Tawar Kupas (2 lembar)|150|4.5|28|2|2 lembar
+Sari Roti Gandum (2 lembar)|130|5|23|2|2 lembar
+Sari Roti Sandwich Cokelat|180|4|28|6|1 bungkus
+Sari Roti Sandwich Keju|180|5|26|6.5|1 bungkus
+Sari Roti Sandwich Blueberry|170|4|28|5|1 bungkus
+Sari Roti Sobek Cokelat (1 sobekan)|130|3|20|4.5|1 sobekan
+Sari Roti Roti Isi Cokelat|260|6|38|9|1 pcs
+Sari Roti Roti Isi Srikaya|250|5|40|8|1 pcs
+Sari Roti Roti Isi Keju|270|7|36|11|1 pcs
+Sari Roti Chiffon Pandan (1 potong)|160|3|20|7.5|1 potong
+@ m=Aoka
+Aoka Roti Panggang Cokelat|240|4|32|10.5|1 pcs
+Aoka Roti Panggang Keju|240|4|30|11.5|1 pcs
+@ m=Roti'O
+Roti'O Original|300|6|36|15|1 pcs
+@ m=; cat=Roti kemasan
+Roti sisir mentega (1 potong)|160|3|22|6.5|1 potong
+Roti gambang (1 pcs)|250|5|46|5|1 pcs
+Roti unyil (5 pcs)|300|8|46|9.5|5 pcs
+Roti manis isi cokelat (bakery)|280|6|40|10.5|1 pcs
+Roti abon sapi (bakery)|300|10|36|13|1 pcs
+Roti sosis (bakery)|320|10|36|15|1 pcs
+Donat gula (bakery)|240|4|30|11.5|1 pcs
+Donat kentang|220|4|28|10|1 pcs
+@ cat=Camilan kemasan; v=kemasan; s=snack
+@ m=Chitato
+Chitato Sapi Panggang 68 g|360|4|40|20|1 bungkus 68 g
+Chitato Sapi Panggang 35 g|185|2|20|10.5|1 bungkus 35 g
+Chitato Ayam Bumbu 68 g|360|4|40|20|1 bungkus 68 g
+Chitato Lite 68 g|340|4|42|17|1 bungkus 68 g
+@ m=Lays
+Lay's Classic 68 g|360|4|38|21|1 bungkus 68 g
+Lay's Rumput Laut 68 g|360|4|38|21|1 bungkus 68 g
+@ m=Qtela
+Qtela Singkong Original 60 g|300|1|36|17|1 bungkus 60 g
+Qtela Tempe 55 g|280|8|24|17|1 bungkus 55 g
+@ m=Taro
+Taro Net Seaweed 65 g|330|4|42|16|1 bungkus 65 g
+Taro Net 36 g|180|2|23|9|1 bungkus 36 g
+@ m=Cheetos
+Cheetos Jagung Bakar 68 g|360|4|40|20|1 bungkus 68 g
+@ m=Chiki
+Chiki Balls Keju 55 g|290|3|34|16|1 bungkus 55 g
+Chiki Twist 60 g|310|3|38|16|1 bungkus 60 g
+@ m=Potabee
+Potabee Grilled Seaweed 68 g|360|4|40|20|1 bungkus 68 g
+@ m=Japota
+Japota Honey Butter 68 g|360|4|40|20|1 bungkus 68 g
+@ m=Pringles
+Pringles Original (1 tabung 107 g)|570|5|54|37|1 tabung
+@ m=Kusuka
+Kusuka Keripik Singkong 60 g|300|1|36|17|1 bungkus 60 g
+@ m=Maicih
+Keripik Maicih level 5 (100 g)|510|2|60|29|1 bungkus 100 g
+@ m=Basreng
+Basreng pedas (50 g)|260|8|22|15.5|1 bungkus 50 g
+@ m=Makaroni Ngehe
+Makaroni pedas (50 g)|250|4|30|12.5|1 bungkus 50 g
+@ m=Oreo
+Oreo Original (3 keping)|160|1.5|25|7|3 keping
+Oreo 133 g (1 bungkus)|640|6|98|27|1 bungkus
+@ m=Roma
+Roma Kelapa (4 keping)|140|2|20|6|4 keping
+Roma Malkist Abon (4 keping)|150|3|20|6.5|4 keping
+Roma Sari Gandum (1 bungkus 2 keping)|110|2|15|5|1 bungkus
+Roma Better (1 bungkus kecil)|90|1|12|4.5|1 bungkus kecil
+@ m=Biskuat
+Biskuat Cokelat (1 bungkus kecil)|130|2|19|5.5|1 bungkus kecil
+@ m=Khong Guan
+Khong Guan assorted (5 keping)|220|3|30|10|5 keping
+@ m=Nissin
+Nissin Crispy Crackers (4 keping)|130|2|19|5|4 keping
+Nissin Wafers (1 bungkus kecil)|160|1.5|20|8|1 bungkus kecil
+@ m=Tango
+Tango Wafer Cokelat (1 bungkus 47 g)|250|2.5|30|13.5|1 bungkus 47 g
+@ m=Beng-Beng
+Beng-Beng (1 batang 20 g)|100|1|13|5|1 batang
+Beng-Beng Maxx (32 g)|160|2|20|8|1 batang
+@ m=SilverQueen
+SilverQueen Almond 58 g|320|5|30|20|1 batang 58 g
+SilverQueen Cashew 30 g|165|2.5|16|10|1 batang 30 g
+@ m=Cadbury
+Cadbury Dairy Milk 62 g|330|4.5|36|19|1 batang 62 g
+@ m=Kinder Joy
+Kinder Joy (1 butir)|110|1.5|11|7|1 butir
+@ m=Choki-Choki
+Choki-Choki (1 batang)|50|0.5|6.5|2.5|1 batang
+@ m=Momogi
+Momogi (1 batang)|50|0.5|6|2.5|1 batang
+@ m=Superstar
+Superstar (1 batang)|120|1.5|16|5.5|1 batang
+@ m=Gery
+Gery Saluut Malkist (1 bungkus)|110|1.5|15|5|1 bungkus
+@ m=Richeese
+Richeese Nabati Keju (1 bungkus 20 g)|105|1.5|12|5.5|1 bungkus
+Richeese Ahh (1 bungkus 30 g)|160|2|17|9|1 bungkus
+@ m=Good Time
+Good Time Chocochips (1 bungkus 72 g)|360|4|46|17.5|1 bungkus
+@ m=Fitbar
+Fitbar Cokelat (1 batang 22 g)|90|1.5|15|3|1 batang
+@ m=Soyjoy
+Soyjoy Almond & Chocolate (30 g)|140|4.5|13|8|1 batang
+@ m=Kopiko
+Kopiko candy (3 butir)|30|0|7.5|0|3 butir
+@ m=Hexos
+Permen mint (2 butir)|20|0|5|0|2 butir
+@ m=Yupi
+Yupi gummy (1 bungkus kecil)|80|1.5|18|0|1 bungkus kecil
+@ m=Fiesta; cat=Frozen food; v=kemasan; s=utama,snack
+Fiesta Chicken Nugget (5 pcs, digoreng)|250|12|16|15|5 pcs
+Fiesta Spicy Wing (3 pcs, digoreng)|280|18|10|19|3 pcs
+@ m=So Good
+So Good Chicken Nugget (5 pcs, digoreng)|250|12|16|15|5 pcs
+So Good Sosis Ayam (2 pcs)|140|6|6|10|2 pcs
+@ m=Champ
+Champ Nugget (5 pcs, digoreng)|240|10|18|14|5 pcs
+Champ Sosis (3 pcs)|150|5|8|11|3 pcs
+@ m=Belfoods
+Belfoods Chicken Karage (5 pcs)|260|14|16|15.5|5 pcs
+@ m=Cedea
+Cedea Fish Dumpling Keju (5 pcs)|200|7|16|12|5 pcs
+@ m=Bernardi
+Bernardi Bakso Sapi (10 butir)|220|14|12|13|10 butir
+@ m=Kanzler
+Kanzler Singles (1 pcs)|110|5|3|9|1 pcs
+@ m=; cat=Frozen food
+Dimsum frozen siomay ayam (4 pcs, kukus)|180|10|16|8.5|4 pcs
+Otak-otak frozen (5 pcs, goreng)|230|8|22|12|5 pcs
+Kentang goreng frozen (100 g, digoreng)|280|3.5|36|14|100 g
+Sosis sapi (2 pcs)|180|7|4|15|2 pcs
+Kornet sapi (2 sdm, 30 g)|70|5|1|5|2 sdm
+Sarden kaleng saus tomat (1/2 kaleng 75 g)|140|13|3|8.5|setengah kaleng
+@ m=; cat=Minimarket siap saji; v=kemasan; s=utama,snack
+Onigiri tuna mayo (Indomaret/Lawson)|200|5|36|4|1 pcs
+Onigiri ayam teriyaki|200|6|38|2.5|1 pcs
+Nasi bento minimarket (ayam katsu)|620|22|80|23|1 kotak
+Sandwich telur minimarket|300|11|32|14|1 pcs
+Oden (5 tusuk)|200|14|16|8.5|5 tusuk
+Roti panggang minimarket (Point Bakery)|260|6|34|11|1 pcs
+Bakpao frozen minimarket (isi ayam)|240|9|36|6.5|1 pcs
+Pisang Sunpride (1 buah)|105|1.3|27|0.4|1 buah
+Telur rebus minimarket (2 butir)|150|13|1.2|10|2 butir
+Ubi cilembu panggang (1 buah)|180|2|42|0.3|1 buah
+Salad buah (cup)|220|2|30|10|1 cup
+Kebab frozen (1 pcs)|300|12|36|12|1 pcs
+@ m=; cat=Bahan & bumbu dapur; v=masak; s=; d=0
+Gula pasir (1 sdm)|48|0|12|0|1 sdm
+Gula aren (1 sdm)|50|0|12.5|0|1 sdm
+Madu (1 sdm)|64|0|17|0|1 sdm
+Minyak goreng (1 sdm)|120|0|0|13.5|1 sdm
+Margarin (1 sdm)|100|0|0|11|1 sdm
+Mentega (1 sdm)|100|0|0|11.5|1 sdm
+Santan kental (1/4 gelas)|140|1.5|3|14|seperempat gelas
+Kecap manis (1 sdm)|50|1|11|0|1 sdm
+Saus sambal botol (1 sdm)|15|0.2|3.5|0|1 sdm
+Saus tomat botol (1 sdm)|15|0.2|3.5|0|1 sdm
+Mayones (1 sdm)|90|0.2|1|10|1 sdm
+Sambal terasi (1 sdm)|30|0.5|2|2.3|1 sdm
+Sambal bawang (1 sdm)|50|0.3|2|4.5|1 sdm
+Sambal matah (1 sdm)|40|0.2|2|3.5|1 sdm
+Bumbu kacang (2 sdm)|120|4|8|8|2 sdm
+Keju cheddar parut (1 sdm)|40|2.5|0.3|3.2|1 sdm
+Selai kacang (1 sdm)|95|4|3|8|1 sdm
+Selai cokelat/Nutella (1 sdm)|100|1|11|6|1 sdm
+Meses (1 sdm)|60|0.5|9|2.5|1 sdm
+Susu bubuk full cream (1 sdm)|50|2.5|4|2.7|1 sdm
+Tepung terigu (1 sdm)|35|1|7.5|0.1|1 sdm
+Oatmeal (40 g kering)|150|5|27|2.8|40 g
+Beras putih (100 g mentah)|360|7|79|0.7|100 g
+Nasi merah (1 centong 100 g)|110|2.5|23|0.9|1 centong
+Nasi shirataki (100 g)|20|0|4|0|100 g
+Kentang (100 g mentah)|77|2|17|0.1|100 g
+Dada ayam fillet (100 g mentah)|120|22.5|0|2.6|100 g
+Daging sapi has dalam (100 g mentah)|150|21|0|7|100 g
+Ikan salmon (100 g mentah)|210|20|0|13.5|100 g
+Ikan tuna segar (100 g mentah)|110|24|0|1|100 g
+Udang (100 g mentah)|85|20|0|0.5|100 g
+Tahu putih (100 g)|80|8|2|4.8|100 g
+Tempe mentah (100 g)|190|19|9|11|100 g
+Telur ayam (1 butir mentah)|72|6.3|0.4|4.8|1 butir
+Putih telur (1 butir)|17|3.6|0.2|0|1 butir
+Whey protein (1 scoop 30 g)|120|24|3|1.5|1 scoop
+Susu almond tanpa gula (250 ml)|40|1.5|1.5|3|1 gelas
+Greek yogurt plain (100 g)|60|10|3.6|0.4|100 g
+Yogurt plain (100 g)|60|3.5|4.7|3.3|100 g
+Kacang almond (30 g)|175|6|6|15|30 g
+Granola (40 g)|180|4|26|6.5|40 g
+Chia seed (1 sdm)|60|2|5|3.7|1 sdm

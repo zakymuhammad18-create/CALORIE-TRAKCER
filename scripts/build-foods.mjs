@@ -16,6 +16,8 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { CORE_FOODS } from './core-foods.mjs';
+import { loadExtraFoods } from './extra-foods.mjs';
+import { loadUsdaFoods } from './usda-foods.mjs';
 
 const input = process.argv[2] ?? 'data/nourish-v26-export.json';
 const rows = JSON.parse(readFileSync(input, 'utf8'));
@@ -309,16 +311,37 @@ if (atwaterWarn.length) console.warn('Atwater menyimpang >20%:\n' + atwaterWarn.
 // ---- Makanan inti harian (satuan rumah tangga, gizi per 100 g) ----
 for (const cf of CORE_FOODS) out.unshift({ ...cf, core: 1 });
 
+// ---- Menu Indonesia tambahan + USDA SR Legacy ----
+const keyOf = (x) => `${norm(x.n)}|${norm(x.m ?? '')}`;
+const have = new Set(out.map(keyOf));
+let extraAdded = 0;
+for (const x of loadExtraFoods()) {
+  if (have.has(keyOf(x))) continue;
+  have.add(keyOf(x));
+  out.push(x);
+  extraAdded += 1;
+}
+let usdaAdded = 0;
+for (const x of loadUsdaFoods()) {
+  const k = `usda|${norm(x.a[0] ?? x.n)}`;
+  if (have.has(k)) continue;
+  have.add(k);
+  out.push(x);
+  usdaAdded += 1;
+}
+
 const stats = {
   total: out.length,
   withNutrition: out.filter((x) => x.kcal !== null).length,
   estimatedBySimilarity: estimated,
   estimatedByAI: aiFilled,
   macrosCompleted: macroFilled,
+  indonesianExtra: extraAdded,
+  usda: usdaAdded,
   missingMacros: out.filter((x) => x.p === null || x.c === null || x.f === null).length,
   stillUnknown: out.filter((x) => x.kcal === null).length,
   recommendable: out.filter((x) => x.rec).length,
   byVenue: out.reduce((a, x) => ((a[x.v] = (a[x.v] ?? 0) + 1), a), {}),
 };
-writeFileSync('public/foods.json', JSON.stringify({ version: 1, builtFrom: 'NOURISH V26 export', stats, items: out }));
+writeFileSync('public/foods.json', JSON.stringify({ version: 1, builtFrom: 'NOURISH V26 export + menu Indonesia tambahan + USDA SR Legacy', stats, items: out }));
 console.log(JSON.stringify(stats, null, 1));

@@ -41,6 +41,8 @@ export interface Food {
   ref?: string;
   /** 1 = sebagian makro dihitung otomatis dari sisa energi */
   mx?: 1;
+  /** asal data tambahan */
+  src?: 'usda' | 'extra' | 'off' | 'community';
   core?: 1;
   /** Makanan buatan pengguna. */
   custom?: 1;
@@ -168,10 +170,15 @@ const SYNONYMS: Record<string, string[]> = {
 export interface SearchIndex {
   foods: Food[];
   keys: string[];
+  names: string[];
 }
 
 export function buildIndex(foods: Food[]): SearchIndex {
-  return { foods, keys: foods.map((f) => normalize(`${f.n} ${f.m ?? ''} ${f.a.join(' ')} ${f.cat}`)) };
+  return {
+    foods,
+    keys: foods.map((f) => normalize(`${f.n} ${f.m ?? ''} ${f.a.join(' ')} ${f.cat}`)),
+    names: foods.map((f) => normalize(f.n)),
+  };
 }
 
 function expandTerms(q: string): string[][] {
@@ -199,13 +206,13 @@ export function search(index: SearchIndex, query: string, limit = 40, recentIds:
         break;
       }
       // kata utuh di awal nama lebih bernilai
-      const name = normalize(f.n);
+      const name = index.names[i]!;
       if (name.startsWith(hit)) s += 6;
-      else if (new RegExp(`\\b${hit}`).test(name)) s += 4;
+      else if (name.includes(` ${hit}`)) s += 4;
       else s += 1;
     }
     if (!ok) continue;
-    const name = normalize(f.n);
+    const name = index.names[i]!;
     if (name === nq) s += 20;
     if (f.kcal !== null) s += 5;
     if (f.conf === 'A') s += 2;
@@ -213,6 +220,7 @@ export function search(index: SearchIndex, query: string, limit = 40, recentIds:
     if (f.custom) s += 6;
     if (!f.m) s += 3; // versi umum (warung/rumahan) di atas versi gerai
     if (recent.has(f.id)) s += 8;
+    if (f.src === 'usda') s -= 12; // referensi bahan mentah AS di bawah menu lokal
     s -= name.length / 40; // nama pendek = lebih generik
     scored.push({ f, s });
   }

@@ -1,0 +1,418 @@
+# Makanan Nusantara umum & kaki lima (estimasi AI per porsi khas)
+@ m=; cat=Nasi goreng & mie; v=kakilima; b=porsi; s=utama; d=0
+Nasi goreng kampung|620|16|86|23|1 piring
+Nasi goreng telur|650|20|86|25|1 piring
+Nasi goreng ayam|680|26|86|25|1 piring
+Nasi goreng seafood|660|26|86|23|1 piring
+Nasi goreng pete|640|17|88|24|1 piring
+Nasi goreng babat|720|26|86|30|1 piring
+Nasi goreng kambing|760|28|86|34|1 piring
+Nasi goreng sosis|700|20|88|30|1 piring
+Nasi goreng teri|650|20|86|24|1 piring
+Nasi goreng hijau|620|16|86|23|1 piring
+Nasi goreng merah (Makassar)|640|18|88|23|1 piring
+Nasi goreng jawa|630|18|86|23|1 piring
+Nasi goreng mawut|680|20|90|26|1 piring
+Nasi goreng gila|720|26|84|31|1 piring
+Nasi goreng kornet|700|22|86|29|1 piring
+Nasi goreng rendang|720|26|86|29|1 piring
+Nasi goreng cakalang|660|26|86|23|1 piring
+Nasi goreng tanpa minyak (diet)|420|16|78|5|1 piring
+Mie goreng jawa|560|16|72|23|1 piring
+Mie rebus jawa|480|16|62|18|1 mangkuk
+Mie godog|480|16|62|18|1 mangkuk
+Mie tek-tek goreng|560|14|74|23|1 piring
+Mie tek-tek rebus|450|14|60|17|1 mangkuk
+Mie goreng seafood|600|24|72|24|1 piring
+Mie Aceh goreng daging|680|24|78|30|1 piring
+Mie Aceh kuah daging|560|24|66|22|1 mangkuk
+Mie Aceh goreng kepiting|640|26|76|26|1 piring
+Mie ayam biasa|480|20|62|17|1 mangkuk
+Mie ayam bakso|560|26|66|21|1 mangkuk
+Mie ayam pangsit|540|22|68|20|1 mangkuk
+Mie ayam ceker|560|26|64|22|1 mangkuk
+Mie ayam jamur|500|21|64|18|1 mangkuk
+Mie ayam yamin manis|520|20|68|19|1 mangkuk
+Mie ayam porsi jumbo|680|28|86|24|1 mangkuk jumbo
+Bakmi Bangka|540|22|66|21|1 mangkuk
+Mie kangkung|380|10|52|15|1 mangkuk
+Mie celor Palembang|480|20|60|18|1 mangkuk
+Mie kocok Bandung|520|26|56|21|1 mangkuk
+Mie koclok Cirebon|480|18|60|18|1 mangkuk
+Mie Jogja (bakmi Jawa goreng)|560|18|72|22|1 piring
+Kwetiau goreng|620|18|80|25|1 piring
+Kwetiau siram|560|20|74|20|1 piring
+Kwetiau goreng sapi|660|24|80|27|1 piring
+Bihun goreng|480|12|72|16|1 piring
+Bihun kuah|360|12|56|9|1 mangkuk
+Mi instan goreng + telur (masak warung)|540|16|56|28|1 porsi
+Mi instan kuah + telur (masak warung)|430|14|54|17|1 porsi
+Mi instan kuah + telur + sayur|450|15|56|18|1 porsi
+Indomie goreng double + telur|880|22|102|42|1 porsi
+Magelangan (nasi + mie goreng)|720|18|106|24|1 piring
+Capcay kuah|220|12|16|12|1 porsi
+Capcay goreng|260|12|18|16|1 porsi
+@ cat=Soto & sop; v=kakilima; s=utama
+Soto ayam (tanpa nasi)|220|18|10|12|1 mangkuk
+Soto ayam + nasi|430|22|56|12.5|1 porsi
+Soto ayam Lamongan + nasi|460|24|56|15|1 porsi
+Soto ayam Madura + nasi|470|24|56|16|1 porsi
+Soto Betawi (santan) + nasi|620|26|56|32|1 porsi
+Soto Betawi (tanpa nasi)|410|22|10|31|1 mangkuk
+Soto daging Madura + nasi|520|28|56|20|1 porsi
+Soto Kudus + nasi (mangkuk kecil)|320|16|44|9|1 mangkuk kecil
+Soto Bandung|300|18|14|19|1 mangkuk
+Soto Banjar + ketupat|480|24|58|16|1 porsi
+Soto Medan + nasi|620|26|56|32|1 porsi
+Soto Padang + nasi|560|26|58|25|1 porsi
+Soto Mie Bogor|480|20|50|22|1 mangkuk
+Soto babat + nasi|560|24|56|26|1 porsi
+Soto Sokaraja + ketupat|420|20|56|13|1 porsi
+Coto Makassar + ketupat|560|32|46|27|1 porsi
+Coto Makassar (tanpa ketupat)|380|28|12|25|1 mangkuk
+Konro bakar|620|42|14|44|1 porsi
+Sop konro|520|36|10|38|1 mangkuk
+Pallubasa|560|32|14|42|1 mangkuk
+Rawon + nasi|560|28|58|23|1 porsi
+Rawon (tanpa nasi)|350|24|12|23|1 mangkuk
+Sop buntut + nasi|720|36|60|37|1 porsi
+Sop iga + nasi|680|32|58|35|1 porsi
+Sop kambing + nasi|620|30|56|30|1 porsi
+Sop ayam kampung|260|22|12|13|1 mangkuk
+Sop kaki kambing (sop kaki)|420|26|10|31|1 mangkuk
+Sop sapi bening|240|22|10|12|1 mangkuk
+Tengkleng kambing|480|28|14|35|1 porsi
+Gulai kambing + nasi|680|30|58|36|1 porsi
+Tongseng kambing + nasi|640|28|64|30|1 porsi
+Tongseng ayam + nasi|580|28|64|23|1 porsi
+Sayur asem|90|2|14|2.5|1 mangkuk
+Sayur sop|90|3|12|3|1 mangkuk
+Sayur lodeh|150|4|10|11|1 mangkuk
+Sayur bayam bening|40|2.5|6|0.5|1 mangkuk
+Sayur oyong|70|2|8|3.5|1 mangkuk
+Garang asem ayam|320|28|10|18|1 porsi
+Brongkos|340|18|16|23|1 porsi
+Timlo Solo|320|18|26|16|1 mangkuk
+Selat Solo|450|20|30|28|1 porsi
+Tekwan|300|14|42|8|1 mangkuk
+Model Palembang|380|14|48|14|1 porsi
+Pindang patin|300|28|6|18|1 porsi
+Sop saudara|420|26|30|21|1 mangkuk
+Papeda + ikan kuah kuning|420|26|62|7|1 porsi
+Tinutuan (bubur Manado)|300|8|56|5|1 mangkuk
+Brenebon|280|12|36|10|1 mangkuk
+@ cat=Bakso & sejenisnya; v=kakilima; s=utama,snack
+Bakso sapi (5 butir + mie + kuah)|420|22|46|16|1 mangkuk
+Bakso urat|460|24|44|20|1 mangkuk
+Bakso jumbo (1 besar + 4 kecil)|560|30|44|28|1 mangkuk
+Bakso telur|500|28|44|23|1 mangkuk
+Bakso keju|520|28|44|25|1 mangkuk
+Bakso ikan|360|20|44|11|1 mangkuk
+Bakso tahu|380|20|40|15|1 mangkuk
+Bakso malang komplit|520|24|54|23|1 mangkuk
+Bakso bakar (5 tusuk)|380|20|30|20|5 tusuk
+Bakso goreng (5 pcs)|300|12|26|16|5 pcs
+Bakso aci|380|10|58|11|1 mangkuk
+Cuanki|360|14|42|15|1 mangkuk
+Seblak kerupuk|420|8|52|20|1 mangkuk
+Seblak ceker|480|18|50|22|1 mangkuk
+Seblak komplit (sosis, bakso, telur)|560|20|56|28|1 mangkuk
+Batagor (5 pcs + bumbu kacang)|480|18|46|25|1 porsi
+Siomay Bandung (komplit + bumbu kacang)|420|20|46|17|1 porsi
+Siomay ikan (4 pcs)|280|14|28|12|4 pcs
+Pempek kapal selam|380|18|44|15|1 pcs + cuko
+Pempek lenjer kecil (5 pcs)|360|16|50|10|5 pcs + cuko
+Pempek adaan (5 pcs)|380|14|44|16|5 pcs + cuko
+Pempek kulit (5 pcs)|400|16|42|19|5 pcs + cuko
+Pempek campur (1 porsi)|450|20|54|17|1 porsi + cuko
+Otak-otak bakar (5 pcs)|200|10|26|6|5 pcs
+Cilok (10 butir + bumbu kacang)|300|5|50|9|1 porsi
+Cireng (5 pcs + sambal rujak)|320|1|52|12|5 pcs
+Cimol (1 porsi)|330|1|50|14|1 porsi
+Cilor (3 tusuk)|300|8|40|12|3 tusuk
+Telur gulung (3 tusuk)|210|9|6|17|3 tusuk
+Sosis bakar (1 tusuk besar)|200|8|10|14|1 tusuk
+Sempol ayam (5 tusuk)|300|10|38|12|5 tusuk
+Tahu gejrot|220|10|20|11|1 porsi
+Tahu campur Surabaya|480|22|46|23|1 porsi
+Tahu tek|460|20|48|21|1 porsi
+Tahu telor|380|18|20|26|1 porsi
+Tahu bulat (10 pcs)|200|8|12|13.5|10 pcs
+Tahu walik (5 pcs)|300|12|20|19|5 pcs
+@ cat=Nasi & lauk; v=umum; s=utama
+Nasi uduk + telur balado + orek tempe|620|20|76|26|1 porsi
+Nasi uduk + ayam goreng|720|30|78|32|1 porsi
+Nasi kuning komplit|650|24|80|26|1 porsi
+Nasi liwet Sunda komplit|620|24|76|24|1 porsi
+Nasi tutug oncom|480|14|76|13|1 porsi
+Nasi timbel komplit|680|30|80|26|1 porsi
+Nasi bakar ayam suwir|520|22|70|17|1 bungkus
+Nasi bakar cumi|500|20|70|15|1 bungkus
+Nasi kucing (sambal teri)|180|5|34|3|1 bungkus
+Nasi kucing (oseng tempe)|190|5|34|3.5|1 bungkus
+Nasi rames|650|22|80|27|1 piring
+Nasi campur Bali|680|28|76|29|1 piring
+Nasi Jinggo|320|10|46|10|1 bungkus
+Nasi Krawu|560|26|70|20|1 porsi
+Nasi Pecel|520|16|76|17|1 porsi
+Nasi Pecel + telur|600|22|76|23|1 porsi
+Pecel Madiun + rempeyek|560|18|74|22|1 porsi
+Nasi Rawon|560|28|58|23|1 porsi
+Nasi Gandul|560|24|60|25|1 porsi
+Nasi Megono|420|10|70|11|1 porsi
+Nasi Grombyang|420|18|52|15|1 porsi
+Nasi Lengko|520|16|72|19|1 porsi
+Nasi Jamblang (pilih 3 lauk)|580|20|74|22|1 porsi
+Nasi Bogana|680|28|80|28|1 porsi
+Nasi Langgi|640|24|80|25|1 porsi
+Nasi Gudeg + ayam + telur + krecek|720|28|90|27|1 porsi
+Nasi Tempong|620|20|80|24|1 porsi
+Nasi Cumi Hitam Madura|620|24|76|24|1 porsi
+Nasi Bebek Madura|820|32|78|42|1 porsi
+Nasi Ayam Betutu|700|34|74|29|1 porsi
+Ayam Taliwang + nasi|720|36|74|30|1 porsi
+Plecing kangkung|120|4|10|7.5|1 porsi
+Nasi Padang rendang + sayur|720|28|82|31|1 bungkus
+Nasi Padang ayam pop + sayur|650|30|80|23|1 bungkus
+Nasi Padang ayam gulai + sayur|700|30|80|28|1 bungkus
+Nasi Padang telur balado + sayur|620|18|80|25|1 bungkus
+Nasi Padang ikan bakar + sayur|640|32|78|22|1 bungkus
+Nasi Padang dendeng + sayur|700|28|82|28|1 bungkus
+Nasi Padang perkedel + sayur|560|10|84|20|1 bungkus
+Nasi ayam geprek (kaki lima)|700|30|74|32|1 porsi
+Nasi ayam penyet|720|32|74|33|1 porsi
+Nasi ayam bakar|650|34|76|22|1 porsi
+Nasi ayam goreng kremes|760|34|78|35|1 porsi
+Nasi ayam serundeng|720|32|78|31|1 porsi
+Nasi ayam rica-rica|680|32|74|28|1 porsi
+Nasi ayam woku|640|32|72|24|1 porsi
+Nasi ayam hainan|560|28|70|18|1 porsi
+Nasi ayam teriyaki|620|28|84|18|1 porsi
+Nasi ayam katsu|720|30|84|29|1 porsi
+Nasi ayam sambal matah|680|30|74|29|1 porsi
+Nasi ayam cabe ijo|680|30|74|29|1 porsi
+Nasi ayam bumbu rujak|660|32|76|25|1 porsi
+Nasi pecel lele|720|28|76|33|1 porsi
+Nasi pecel ayam|740|32|76|34|1 porsi
+Nasi ikan nila goreng + sambal|680|32|76|27|1 porsi
+Nasi ikan bakar + sambal|600|34|74|18|1 porsi
+Nasi cumi goreng tepung|680|24|86|26|1 porsi
+Nasi udang goreng|640|24|80|24|1 porsi
+Nasi empal + sambal|680|30|74|29|1 porsi
+Nasi empal gentong|620|26|56|32|1 porsi
+Nasi semur daging|640|26|80|23|1 porsi
+Nasi semur jengkol|620|14|86|24|1 porsi
+Nasi rendang jengkol|640|14|86|26|1 porsi
+Nasi oseng mercon|680|28|76|29|1 porsi
+Nasi babat gongso|680|26|78|29|1 porsi
+Nasi sate ayam (10 tusuk)|720|38|80|26|1 porsi
+Nasi sate kambing (10 tusuk)|780|38|78|35|1 porsi
+Nasi + ayam opor|640|28|78|24|1 porsi
+Nasi + ayam kecap|620|28|80|20|1 porsi
+Nasi + telur dadar + sambal|500|16|78|13|1 porsi
+Nasi + telur ceplok + kecap|480|14|78|12|1 porsi
+Nasi + tempe orek + sayur|500|14|80|14|1 porsi
+Nasi + tahu tempe bacem|540|18|84|14|1 porsi
+@ cat=Lauk satuan; v=warteg; s=utama
+Ayam goreng paha atas (kaki lima)|300|22|8|20|1 potong
+Ayam goreng dada (kaki lima)|340|30|8|21|1 potong
+Ayam goreng sayap|220|14|6|16|1 potong
+Ayam bakar paha atas|260|24|8|14|1 potong
+Ayam bakar dada|280|32|8|13|1 potong
+Ayam goreng kremes (1 potong + kremesan)|380|24|14|26|1 potong
+Ayam penyet (1 potong + sambal)|380|24|10|27|1 potong
+Ayam pop|240|26|2|14|1 potong
+Ayam gulai|300|24|6|20|1 potong
+Ayam opor|300|24|6|20|1 potong
+Ayam rica-rica|280|24|6|18|1 potong
+Ayam suwir pedas|200|20|6|11|1 porsi
+Ayam kecap|260|22|12|14|1 potong
+Ati ampela goreng (1 tusuk)|120|12|2|7|1 tusuk
+Ati ampela balado|180|16|5|10.5|1 porsi
+Usus goreng (1 tusuk)|140|6|6|10|1 tusuk
+Kulit ayam goreng (1 porsi)|300|14|8|24|1 porsi
+Ceker ayam (3 pcs)|180|14|2|13|3 pcs
+Kepala ayam goreng|160|10|4|12|1 pcs
+Telur balado|120|7|4|8.5|1 butir
+Telur dadar|150|9|1|12|1 lembar
+Telur ceplok|110|7|0.5|9|1 butir
+Telur rebus|75|6.5|0.6|5|1 butir
+Telur puyuh balado (5 butir)|90|6|2|6.5|5 butir
+Telur bulat bumbu|130|7|4|9.5|1 butir
+Rendang sapi (1 potong)|260|20|6|17|1 potong
+Empal goreng|220|20|8|12|1 potong
+Dendeng balado|250|20|12|14|1 porsi
+Semur daging|220|18|10|12|1 porsi
+Daging lada hitam|260|20|10|15|1 porsi
+Paru goreng|220|16|8|14|1 porsi
+Babat gongso|240|16|10|15|1 porsi
+Gulai tunjang (kikil)|240|10|6|20|1 porsi
+Gulai otak|260|12|6|21|1 porsi
+Ikan lele goreng|220|18|4|15|1 ekor
+Ikan nila goreng|260|26|4|16|1 ekor
+Ikan bandeng presto goreng|300|22|6|21|1 potong
+Ikan kembung goreng|200|20|2|12.5|1 ekor
+Ikan kembung bakar|160|22|2|7|1 ekor
+Ikan tongkol balado|200|22|6|10|1 potong
+Ikan tongkol suwir pedas|180|20|6|8.5|1 porsi
+Ikan asin goreng|140|18|0|7.5|1 potong
+Teri kacang|180|10|8|12|1 porsi kecil
+Cumi goreng tepung|300|16|24|16|1 porsi
+Cumi balado|180|18|8|8.5|1 porsi
+Udang balado|180|20|6|8.5|1 porsi
+Udang goreng tepung (5 ekor)|280|16|20|15|5 ekor
+Tempe goreng|100|5|4.5|7|1 potong
+Tempe mendoan|120|5|9|7|1 lembar
+Tempe bacem|110|6|8|6|1 potong
+Tempe orek|160|8|12|9|1 porsi
+Tahu goreng|80|4.5|2|6|1 potong
+Tahu bacem|90|5|7|4.5|1 potong
+Tahu isi|130|5|10|8|1 pcs
+Perkedel kentang|140|3|14|8|1 pcs
+Perkedel jagung (bakwan jagung)|130|3|14|7|1 pcs
+Kentang balado|180|2|22|9.5|1 porsi
+Sambal goreng kentang ati|220|8|20|12|1 porsi
+Jengkol balado|220|6|24|11|1 porsi
+Terong balado|140|1.5|10|10.5|1 porsi
+Sayur nangka (gulai)|120|2|10|8|1 porsi
+Sayur daun singkong santan|130|4|8|9|1 porsi
+Oseng kangkung|90|3|6|6|1 porsi
+Cah tauge|70|4|5|4|1 porsi
+Cah buncis|90|3|7|6|1 porsi
+Sayur labu siam|60|1.5|8|2.5|1 porsi
+Urap sayur|120|4|10|7.5|1 porsi
+Pecel sayur + bumbu kacang|260|10|22|15|1 porsi
+Gado-gado|420|16|36|24|1 piring
+Gado-gado + lontong|540|18|58|25|1 piring
+Ketoprak|480|16|58|21|1 piring
+Karedok|260|10|20|16|1 porsi
+Lotek|380|14|34|21|1 porsi
+Rujak cingur|420|20|42|19|1 porsi
+Lontong balap|420|16|58|13|1 porsi
+Lontong sayur|420|12|56|16|1 porsi
+Lontong kari ayam|520|24|56|22|1 porsi
+Lontong cap gomeh|600|24|60|29|1 porsi
+Ketupat sayur Padang|460|12|58|20|1 porsi
+Ketupat tahu|420|16|58|14|1 porsi
+Kupat tahu Magelang|440|16|60|15|1 porsi
+@ cat=Sate; v=kakilima; s=utama
+Sate ayam Madura (10 tusuk + bumbu kacang)|450|32|20|27|10 tusuk
+Sate ayam (10 tusuk) + lontong|620|34|52|29|1 porsi
+Sate kambing (10 tusuk)|520|34|10|38|10 tusuk
+Sate sapi (10 tusuk)|480|34|14|32|10 tusuk
+Sate Padang (10 tusuk + kuah + ketupat)|560|28|54|25|1 porsi
+Sate taichan (10 tusuk)|320|36|4|18|10 tusuk
+Sate lilit (5 tusuk)|300|20|10|20|5 tusuk
+Sate maranggi (10 tusuk)|500|32|20|32|10 tusuk
+Sate klathak (2 tusuk)|380|28|2|29|2 tusuk
+Sate buntel (2 tusuk)|420|26|4|33|2 tusuk
+Sate usus (5 tusuk)|260|10|10|20|5 tusuk
+Sate kerang (3 tusuk)|180|14|12|8|3 tusuk
+Sate telur puyuh (3 tusuk)|180|11|8|11.5|3 tusuk
+Sate jamur (5 tusuk)|180|4|14|12|5 tusuk
+Sate bandeng|320|22|10|21|1 porsi
+Sate Ponorogo (10 tusuk)|480|32|20|30|10 tusuk
+Sate Blora (10 tusuk)|460|30|20|29|10 tusuk
+Sate kere (10 tusuk)|380|20|28|21|10 tusuk
+Sate babi (10 tusuk)|560|32|18|40|10 tusuk
+@ cat=Bubur & sarapan; v=kakilima; s=sarapan
+Bubur ayam komplit|380|16|52|12|1 mangkuk
+Bubur ayam (tanpa kerupuk & cakwe)|300|14|46|7|1 mangkuk
+Bubur ayam + sate usus & telur puyuh|520|24|54|23|1 porsi
+Bubur ayam Cianjur|360|16|50|11|1 mangkuk
+Bubur ayam Jakarta|390|16|54|12|1 mangkuk
+Bubur kacang hijau|260|8|44|6|1 mangkuk
+Bubur ketan hitam|280|4|50|7.5|1 mangkuk
+Bubur kacang hijau + ketan hitam|300|7|52|7.5|1 mangkuk
+Bubur sumsum|240|3|38|8.5|1 mangkuk
+Bubur candil|300|2|58|7|1 mangkuk
+Bubur mutiara|260|2|50|6|1 mangkuk
+Bubur Manado (tinutuan)|300|8|56|5|1 mangkuk
+Bubur pedas Melayu|360|12|50|12|1 mangkuk
+Bubur ase|380|12|56|12|1 mangkuk
+Bubur kampiun|420|5|72|13|1 mangkuk
+Bubur jagung manis|240|4|46|5|1 mangkuk
+Nasi uduk polos|300|5|48|9.5|1 porsi
+Nasi kuning polos|300|5|50|8.5|1 porsi
+Lontong (1 buah)|150|3|33|0.3|1 buah
+Ketupat (1 buah)|160|3|35|0.3|1 buah
+Lemper ayam|180|6|26|5.5|1 pcs
+Arem-arem|200|6|30|6|1 pcs
+Roti bakar cokelat keju|420|11|50|19|1 porsi
+Roti bakar srikaya|360|7|56|12|1 porsi
+Roti bakar telur (roti bakar Bandung)|460|16|50|21|1 porsi
+Roti canai + kari|480|10|50|26|1 porsi
+Roti maryam cokelat|420|7|52|20|1 pcs
+Martabak telur ayam (1/2 loyang)|520|22|34|33|setengah loyang
+Martabak telur bebek spesial (1/2 loyang)|620|26|36|41|setengah loyang
+Martabak manis cokelat kacang (1 potong)|260|6|34|11|1 potong
+Martabak manis keju (1 potong)|250|6|32|11|1 potong
+Martabak manis cokelat keju (1 potong)|270|6|34|12|1 potong
+Martabak manis full (1 loyang)|2200|48|280|98|1 loyang
+Terang bulan mini (1 pcs)|220|4|30|9.5|1 pcs
+Kue cubit (5 pcs)|200|4|30|7|5 pcs
+Kue pancong (4 pcs)|320|4|40|16|4 pcs
+Kue rangi|280|3|38|13|1 porsi
+Serabi kuah kinca (2 pcs)|300|4|52|9|2 pcs
+Serabi oncom (2 pcs)|260|7|44|6|2 pcs
+Kue ape (5 pcs)|200|3|36|5|5 pcs
+Kue putu (5 pcs)|220|2|42|5|5 pcs
+Surabi Bandung keju|240|6|36|8|1 pcs
+@ cat=Gorengan; v=kakilima; s=snack
+Bakwan sayur|140|2.5|14|8.5|1 pcs
+Tahu isi goreng|130|5|10|8|1 pcs
+Tempe goreng tepung|130|5|10|8|1 pcs
+Pisang goreng|150|1.5|22|6.5|1 pcs
+Pisang goreng kipas (pisang kepok)|180|1.5|26|8|1 pcs
+Pisang goreng pasir|200|2|28|9|1 pcs
+Ubi goreng|130|1|20|5.5|1 pcs
+Singkong goreng|140|1|22|5.5|1 pcs
+Comro|180|2|26|8|1 pcs
+Misro|190|1.5|30|7|1 pcs
+Risoles sayur|160|3|18|8.5|1 pcs
+Risoles mayo|200|6|16|12.5|1 pcs
+Pastel isi sayur|180|3|20|10|1 pcs
+Lumpia goreng|180|4|18|10.5|1 pcs
+Cakwe (1 potong panjang)|200|4|24|10|1 pcs
+Odading|220|4|30|9.5|1 pcs
+Molen pisang|150|2|20|7|1 pcs
+Gehu pedas|130|5|12|7|1 pcs
+Tahu crispy (1 porsi)|280|12|16|19|1 porsi
+Jamur crispy (1 porsi)|300|4|30|18|1 porsi
+Kentang goreng (kaki lima)|300|4|38|15|1 porsi
+Sukun goreng|140|1|22|5.5|1 pcs
+Tempe kemul|140|5|10|9|1 pcs
+Cireng isi ayam|160|3|22|6.5|1 pcs
+Martabak tahu|180|7|14|11|1 pcs
+@ cat=Ayam goreng tepung kaki lima; v=kakilima; s=utama,snack
+Ayam goreng tepung (dada, kaki lima)|420|30|18|25|1 potong
+Ayam goreng tepung (paha atas, kaki lima)|380|22|16|25|1 potong
+Ayam goreng tepung (sayap, kaki lima)|260|14|10|18|1 potong
+Chicken pop / ayam pok-pok (1 porsi)|350|20|26|18|1 porsi
+Ayam kriuk + nasi (paket kaki lima)|620|26|66|28|1 paket
+Ayam geprek (tanpa nasi, kaki lima)|420|28|18|26|1 potong
+Korean chicken wings (5 pcs)|450|28|20|28|5 pcs
+Chicken katsu (tanpa nasi)|420|28|24|24|1 porsi
+Chicken steak (kaki lima)|560|30|42|30|1 porsi
+@ cat=Kebab, burger & roti jalanan; v=kakilima; s=snack,utama
+Kebab sapi (Kebab Turki Baba Rafi)|420|18|44|19|1 pcs
+Kebab ayam|380|18|44|14|1 pcs
+Kebab sapi jumbo|560|24|58|26|1 pcs
+Burger kaki lima (daging + telur)|420|16|40|21|1 pcs
+Burger kaki lima polos|300|11|36|12.5|1 pcs
+Hotdog|300|10|30|15|1 pcs
+Roti John|520|20|52|26|1 pcs
+Corndog mozarella|320|10|34|16|1 pcs
+Corndog sosis|280|8|32|13|1 pcs
+Takoyaki (6 pcs)|300|9|36|13|6 pcs
+Okonomiyaki|420|14|42|21|1 pcs
+Tteokbokki|380|8|74|6|1 porsi
+Tteokbokki + odeng + telur|500|18|80|12|1 porsi
+Dimsum ayam (4 pcs)|200|12|18|9|4 pcs
+Dimsum mentai (4 pcs)|300|12|20|19|4 pcs
+Lumpia Semarang basah|200|7|22|9.5|1 pcs
+Lumpia Semarang goreng|260|7|24|15|1 pcs
+Pisang nugget (5 pcs)|300|4|46|11|5 pcs
+Pisang cokelat (piscok, 3 pcs)|330|4|44|15|3 pcs
+Roti bakar Bandung (1/2 porsi)|420|9|56|17|setengah porsi
+Sosis solo|130|5|14|6|1 pcs
