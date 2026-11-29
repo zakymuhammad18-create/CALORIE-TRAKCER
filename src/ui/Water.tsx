@@ -14,6 +14,7 @@ const QUICK = [
 export function Water({ api }: { api: AppApi }) {
   const { water, plan, logs } = api;
   const [custom, setCustom] = useState('');
+  const [editT, setEditT] = useState<string | null>(null);
   const drank = water.reduce((s, w) => s + w.ml, 0);
   const drinks = logs.filter((l) => l.isDrink && l.basis === 'ml').reduce((s, l) => s + l.amount, 0);
   const pct = plan.waterMl ? Math.round((drank / plan.waterMl) * 100) : 0;
@@ -21,7 +22,14 @@ export function Water({ api }: { api: AppApi }) {
     <div className="page">
       <header className="page-head">
         <h1>Hidrasi</h1>
-        <p className="muted">{prettyDate(api.date)} · target {plan.waterMl.toLocaleString('id-ID')} ml air putih (±30 ml/kg + aktivitas, bisa diubah di Profil).</p>
+        <p className="muted">{prettyDate(api.date)} · target {plan.waterMl.toLocaleString('id-ID')} ml air putih{api.profile.waterTargetMl ? ' (diatur manual)' : ' (otomatis: ±30 ml/kg + aktivitas)'} · <button className="link" onClick={() => setEditT(String(plan.waterMl))}>✏️ Ubah target</button></p>
+        {editT !== null && (
+          <form className="row" onSubmit={async (e) => { e.preventDefault(); const v = Math.round(Number(editT)); if (v >= 500 && v <= 8000) { await api.saveProfile({ ...api.profile, waterTargetMl: v }); setEditT(null); } }}>
+            <input type="number" inputMode="numeric" min={500} max={8000} step={50} value={editT} onChange={(e) => setEditT(e.target.value)} aria-label="Target air (ml)" />
+            <button className="btn primary">Simpan</button>
+            <button type="button" className="btn ghost" onClick={async () => { await api.saveProfile({ ...api.profile, waterTargetMl: null }); setEditT(null); }}>Otomatis</button>
+          </form>
+        )}
       </header>
       <div className="grid-water">
         <Card className="water-card">

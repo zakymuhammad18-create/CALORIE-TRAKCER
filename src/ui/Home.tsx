@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { MEAL_SLOTS } from '../data/types';
 import { addN, ZERO } from '../lib/foods';
 import { recommend } from '../lib/recommend';
 import type { AppApi } from './App';
 import { Card, Kcal, MacroBar, Ring } from './components';
+import { FastingMini } from './Fasting';
 import { SuggestionCard } from './Recs';
 
 const TIPS = [
@@ -17,6 +18,7 @@ const TIPS = [
 ];
 
 export function Home({ api }: { api: AppApi }) {
+  const [editK, setEditK] = useState<string | null>(null);
   const { plan, logs, water, profile } = api;
   const total = useMemo(() => logs.reduce((t, l) => addN(t, l), ZERO), [logs]);
   const remaining = plan.targetKcal - total.kcal;
@@ -46,6 +48,8 @@ export function Home({ api }: { api: AppApi }) {
         <button className="btn primary" onClick={() => api.go('catat')}>+ Catat makanan</button>
       </header>
 
+      <FastingMini api={api} />
+
       <div className="grid-home">
         <Card title="Kalori hari ini" icon="🔥" className="kcal-card">
           <div className="kcal-wrap">
@@ -54,12 +58,19 @@ export function Home({ api }: { api: AppApi }) {
               <span className="muted small">{remaining >= 0 ? 'kkal tersisa' : 'kkal kelebihan'}</span>
             </Ring>
             <dl className="kcal-stats">
-              <div><dt>🎯 Target</dt><dd><Kcal v={plan.targetKcal} /> kkal</dd></div>
+              <div><dt>🎯 Target{plan.custom ? ' (manual)' : ''} <button className="link tiny" onClick={() => setEditK(String(plan.targetKcal))} aria-label="Ubah target kalori">✏️</button></dt><dd><Kcal v={plan.targetKcal} /> kkal</dd></div>
               <div><dt>🍽️ Terpakai</dt><dd><Kcal v={total.kcal} /> kkal</dd></div>
               <div><dt>{remaining >= 0 ? '🌿 Sisa' : '⚠️ Lebih'}</dt><dd className={remaining >= 0 ? 'pos' : 'neg'}><Kcal v={Math.abs(remaining)} /> kkal</dd></div>
               <div><dt>📉 {plan.deltaKcal <= 0 ? 'Defisit' : 'Surplus'} rencana</dt><dd>{Math.abs(plan.deltaKcal)} kkal</dd></div>
             </dl>
           </div>
+          {editK !== null && (
+            <form className="row" onSubmit={async (e) => { e.preventDefault(); const v = Math.round(Number(editK)); if (v >= 500 && v <= 8000) { await api.saveProfile({ ...profile, customKcal: v }); setEditK(null); } }}>
+              <input type="number" inputMode="numeric" min={500} max={8000} step={10} value={editK} onChange={(e) => setEditK(e.target.value)} aria-label="Target kalori (kkal)" />
+              <button className="btn primary">Simpan</button>
+              <button type="button" className="btn ghost" onClick={async () => { await api.saveProfile({ ...profile, customKcal: null }); setEditK(null); }}>Otomatis</button>
+            </form>
+          )}
           {profile.goal === 'bulking' && remaining > 0 && hour >= 18 && <p className="warn small">Masih kurang {Math.round(remaining)} kkal untuk surplus hari ini. Tambah satu snack padat energi.</p>}
           {profile.goal === 'diet' && remaining < 0 && <p className="warn small">Sudah melewati target. Defisit hari ini berkurang {Math.round(-remaining)} kkal; tidak apa-apa, lanjutkan besok.</p>}
         </Card>

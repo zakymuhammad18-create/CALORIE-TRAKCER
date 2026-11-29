@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { type LogEntry, MEAL_SLOTS, type MealSlot, slotForHour } from '../data/types';
 import { aiItemToFood, type AiResult, estimateWithAi, imageToPayload, matchDatabase } from '../lib/ai';
 import { uid } from '../lib/date';
-import { addN, type Food, fmt, type Nutrients, ZERO } from '../lib/foods';
+import { addN, type Food, fmt, type Nutrients, withAiBuffer, ZERO } from '../lib/foods';
 import type { AppApi } from './App';
 
 type Source = 'ai' | 'db';
@@ -31,7 +31,7 @@ export function AiPanel({ api, onPick, initialText = '', autoRun = false }: { ap
     () => (res?.items ?? []).map((it, i) => ({ it, i, food: aiItemToFood(it, i), match: matchDatabase(api.index, it) })),
     [res, api.index],
   );
-  const chosen = (r: (typeof rows)[number]): Nutrients => (src[r.i] === 'db' && r.match ? r.match.n : r.it);
+  const chosen = (r: (typeof rows)[number]): Nutrients => (src[r.i] === 'db' && r.match ? r.match.n : withAiBuffer(r.it));
   const total = rows.filter((r) => !skip[r.i]).reduce((t, r) => addN(t, chosen(r)), ZERO);
 
   useEffect(() => {
@@ -140,6 +140,7 @@ export function AiPanel({ api, onPick, initialText = '', autoRun = false }: { ap
               );
             })}
           </ul>
+          <p className="muted tiny">Angka AI sudah termasuk buffer pengaman (+75–100 kkal untuk porsi makan, +25% untuk camilan) agar target tidak kebablasan.</p>
           <div className="ai-total">
             <div><b>{Math.round(total.kcal)} kkal</b> <small className="muted">P {fmt(total.p, 0)} · K {fmt(total.c, 0)} · L {fmt(total.f, 0)} g</small></div>
             <select value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)}>

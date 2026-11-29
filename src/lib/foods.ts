@@ -62,7 +62,7 @@ export const CONF_LABEL: Record<Confidence, string> = {
   B: 'Dihitung dari resep',
   C: 'Estimasi referensi',
   E: 'Estimasi menu serupa',
-  AI: 'Estimasi AI',
+  AI: 'Estimasi AI (+buffer)',
   U: 'Diisi sendiri',
 };
 
@@ -106,15 +106,33 @@ export function portionOptions(f: Food): PortionOption[] {
 }
 
 /** Gizi untuk sejumlah `amount` (gram/ml, atau porsi bila b = porsi). */
-export function nutrientsFor(f: Pick<Food, 'b' | 'kcal' | 'p' | 'c' | 'f'>, amount: number): Nutrients | null {
+/**
+ * Buffer pengaman untuk angka "Estimasi AI": porsi makan (>= 300 kkal) mendapat +75 s.d. +100 kkal,
+ * camilan/minuman kecil mendapat +25% (mis. 100 kkal -> +25). Makro ikut dinaikkan proporsional.
+ */
+export function aiBuffer(kcal: number): number {
+  if (!(kcal > 0)) return 0;
+  if (kcal < 300) return Math.round(kcal * 0.25);
+  return Math.round(Math.min(100, 75 + (kcal - 300) * 0.05));
+}
+
+export function withAiBuffer(n: Nutrients): Nutrients {
+  const b = aiBuffer(n.kcal);
+  if (!b) return n;
+  const k = (n.kcal + b) / n.kcal;
+  return { kcal: n.kcal + b, p: n.p * k, c: n.c * k, f: n.f * k };
+}
+
+export function nutrientsFor(f: Pick<Food, 'b' | 'kcal' | 'p' | 'c' | 'f'> & { conf?: Food['conf'] }, amount: number): Nutrients | null {
   if (f.kcal === null || !Number.isFinite(amount) || amount <= 0) return null;
   const k = f.b === 'porsi' ? amount : amount / 100;
-  return {
+  const n = {
     kcal: f.kcal * k,
     p: (f.p ?? 0) * k,
     c: (f.c ?? 0) * k,
     f: (f.f ?? 0) * k,
   };
+  return f.conf === 'AI' ? withAiBuffer(n) : n;
 }
 
 export function addN(a: Nutrients, b: Nutrients): Nutrients {
@@ -264,6 +282,11 @@ export function looksNonHalal(f: Food): boolean {
 }
 
 let cache: Promise<Food[]> | null = null;
+/** Pulihkan field yang dibuang saat database diringkas (lihat build-foods.mjs). */
+export function hydrate(x: Partial<Food>): Food {
+  return { m: null, a: [], s: [], rec: 0, d: 0, ...x } as Food;
+}
+
 export function loadFoods(): Promise<Food[]> {
   if (!cache) {
     cache = fetch('/foods.json')
@@ -271,7 +294,7 @@ export function loadFoods(): Promise<Food[]> {
         if (!r.ok) throw new Error(`Gagal memuat database makanan (${r.status})`);
         return r.json() as Promise<{ items: Food[] }>;
       })
-      .then((d) => d.items);
+      .then((d) => d.items.map(hydrate));
   }
   return cache;
 }

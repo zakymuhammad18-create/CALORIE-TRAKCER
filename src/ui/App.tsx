@@ -12,12 +12,13 @@ import { Toast } from './components';
 import { Diary } from './Diary';
 import { Home } from './Home';
 import { LogFood } from './LogFood';
+import { FastingPage } from './Fasting';
 import { Onboarding } from './Onboarding';
 import { ProfilePage } from './Profile';
 import { Recs } from './Recs';
 import { Water } from './Water';
 
-export type Tab = 'beranda' | 'catat' | 'harian' | 'rekomendasi' | 'air' | 'profil';
+export type Tab = 'beranda' | 'catat' | 'harian' | 'rekomendasi' | 'air' | 'puasa' | 'profil';
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'beranda', label: 'Beranda', icon: '🏠' },
@@ -25,6 +26,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'harian', label: 'Ledger Harian', icon: '📒' },
   { id: 'rekomendasi', label: 'Rekomendasi', icon: '✨' },
   { id: 'air', label: 'Hidrasi', icon: '💧' },
+  { id: 'puasa', label: 'Puasa IF', icon: '⏳' },
   { id: 'profil', label: 'Profil & Target', icon: '🎯' },
 ];
 
@@ -235,6 +237,7 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
         {tab === 'harian' && <Diary api={api} />}
         {tab === 'rekomendasi' && <Recs api={api} />}
         {tab === 'air' && <Water api={api} />}
+        {tab === 'puasa' && <FastingPage api={api} />}
         {tab === 'profil' && <ProfilePage api={api} />}
       </main>
       <nav className="bottom-nav">

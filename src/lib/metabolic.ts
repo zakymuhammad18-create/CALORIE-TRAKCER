@@ -32,10 +32,47 @@ export interface Profile {
   targetWeightKg: number | null;
   /** Override target air (ml). null = otomatis. */
   waterTargetMl: number | null;
+  /** Override target kalori harian (kkal). null = dihitung otomatis dari tujuan. */
+  customKcal?: number | null;
   /** Preferensi rekomendasi. */
   prefer: 'semua' | 'beli' | 'masak';
   halalOnly: boolean;
+  /** Puasa intermittent (opsional). */
+  fasting?: FastingSettings;
 }
+
+export interface FastingSession {
+  start: string; // ISO
+  end: string | null; // ISO, null = sedang berlangsung
+  targetHours: number;
+}
+
+export interface FastingSettings {
+  enabled: boolean;
+  /** Lama puasa yang direncanakan, jam (boleh desimal, mis. 36 atau 16.5). */
+  fastHours: number;
+  /** Lama jendela makan, menit (boleh < 60). */
+  eatMinutes: number;
+  /** Jam mulai jendela makan harian "HH:MM" (untuk pola harian <= 24 jam). */
+  eatStart: string;
+  /** Puasa yang sedang berjalan / riwayat (maks. 60). */
+  current: FastingSession | null;
+  history: FastingSession[];
+}
+
+export const FASTING_PRESETS: { id: string; label: string; fastHours: number; eatMinutes: number; hint: string }[] = [
+  { id: '12:12', label: '12:12', fastHours: 12, eatMinutes: 720, hint: 'Pemula, puasa semalam' },
+  { id: '14:10', label: '14:10', fastHours: 14, eatMinutes: 600, hint: 'Ringan' },
+  { id: '16:8', label: '16:8', fastHours: 16, eatMinutes: 480, hint: 'Paling populer' },
+  { id: '18:6', label: '18:6', fastHours: 18, eatMinutes: 360, hint: 'Menengah' },
+  { id: '20:4', label: '20:4 (Warrior)', fastHours: 20, eatMinutes: 240, hint: 'Lanjutan' },
+  { id: 'omad', label: 'OMAD 23:1', fastHours: 23, eatMinutes: 60, hint: 'Sekali makan sehari' },
+  { id: '36', label: '36 jam', fastHours: 36, eatMinutes: 45, hint: 'Puasa panjang' },
+  { id: '48', label: '48 jam', fastHours: 48, eatMinutes: 45, hint: 'Puasa panjang' },
+  { id: '72', label: '72 jam', fastHours: 72, eatMinutes: 60, hint: 'Hanya dengan pengawasan' },
+];
+
+export const DEFAULT_FASTING: FastingSettings = { enabled: false, fastHours: 16, eatMinutes: 480, eatStart: '12:00', current: null, history: [] };
 
 export const ACTIVITY: Record<Activity, { factor: number; label: string; hint: string }> = {
   sedentari: { factor: 1.2, label: 'Sangat jarang bergerak', hint: 'Kerja duduk seharian, hampir tidak olahraga.' },
@@ -107,6 +144,8 @@ export interface Plan {
   bmr: number;
   tdee: number;
   targetKcal: number;
+  /** true bila target kalori diatur manual. */
+  custom: boolean;
   /** negatif = defisit, positif = surplus */
   deltaKcal: number;
   requestedDeltaKcal: number;
@@ -162,6 +201,14 @@ export function computePlan(p: Profile): Plan {
   if (p.goal === 'bulking' && p.bulkLevel === 'agresif') warnings.push('Surplus besar: sebagian kenaikan berat akan berupa lemak. Lakukan latihan beban rutin agar surplus jadi otot.');
 
   target = round(target, 10);
+  let custom = false;
+  if (p.customKcal && Number.isFinite(p.customKcal)) {
+    target = round(Math.min(8000, Math.max(500, p.customKcal)), 10);
+    custom = true;
+    warnings.length = 0;
+    if (target < floor) warnings.push(`Target manual ${target} kkal di bawah batas aman umum (${floor} kkal untuk ${p.sex}). Lakukan hanya jangka pendek dan sebaiknya dengan pengawasan tenaga kesehatan.`);
+    if (target < b) warnings.push('Target manual berada di bawah BMR (energi istirahatmu). Pantau rasa lelah, pusing, dan kualitas tidur.');
+  }
   const delta = target - round(t, 10);
 
   // Protein: per kg berat. Untuk BMI >= 30 pakai berat badan pada BMI 25 agar tidak berlebihan.
@@ -194,8 +241,9 @@ export function computePlan(p: Profile): Plan {
     fatG,
     carbG,
     waterMl: p.waterTargetMl ?? autoWater,
-    floored,
-    belowBmr,
+    floored: custom ? false : floored,
+    belowBmr: target < b,
+    custom,
     weeksToTarget,
     warnings,
   };
@@ -214,6 +262,7 @@ export const DEFAULT_PROFILE: Profile = {
   bulkLevel: 'standar',
   targetWeightKg: null,
   waterTargetMl: null,
+  customKcal: null,
   prefer: 'semua',
   halalOnly: false,
 };

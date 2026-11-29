@@ -18,6 +18,8 @@ import { createHash } from 'node:crypto';
 import { CORE_FOODS } from './core-foods.mjs';
 import { loadExtraFoods } from './extra-foods.mjs';
 import { loadUsdaFoods } from './usda-foods.mjs';
+import { composedFoods } from './composed-foods.mjs';
+import { loadBlsFoods, loadIfctFoods } from './open-datasets.mjs';
 
 const input = process.argv[2] ?? 'data/nourish-v26-export.json';
 const rows = JSON.parse(readFileSync(input, 'utf8'));
@@ -321,6 +323,13 @@ for (const x of loadExtraFoods()) {
   out.push(x);
   extraAdded += 1;
 }
+let composedAdded = 0;
+for (const x of composedFoods()) {
+  if (have.has(keyOf(x))) continue;
+  have.add(keyOf(x));
+  out.push(x);
+  composedAdded += 1;
+}
 let usdaAdded = 0;
 for (const x of loadUsdaFoods()) {
   const k = `usda|${norm(x.a[0] ?? x.n)}`;
@@ -328,6 +337,14 @@ for (const x of loadUsdaFoods()) {
   have.add(k);
   out.push(x);
   usdaAdded += 1;
+}
+let openAdded = 0;
+for (const x of [...loadBlsFoods(), ...loadIfctFoods()]) {
+  const k = `open|${norm(x.a[0] ?? x.n)}`;
+  if (have.has(k)) continue;
+  have.add(k);
+  out.push(x);
+  openAdded += 1;
 }
 
 const stats = {
@@ -338,10 +355,22 @@ const stats = {
   macrosCompleted: macroFilled,
   indonesianExtra: extraAdded,
   usda: usdaAdded,
+  composed: composedAdded,
+  blsIfct: openAdded,
   missingMacros: out.filter((x) => x.p === null || x.c === null || x.f === null).length,
   stillUnknown: out.filter((x) => x.kcal === null).length,
   recommendable: out.filter((x) => x.rec).length,
   byVenue: out.reduce((a, x) => ((a[x.v] = (a[x.v] ?? 0) + 1), a), {}),
 };
-writeFileSync('public/foods.json', JSON.stringify({ version: 1, builtFrom: 'NOURISH V26 export + menu Indonesia tambahan + USDA SR Legacy', stats, items: out }));
+// Ringkas: buang field kosong/bawaan (dipulihkan oleh loadFoods di aplikasi).
+const compact = out.map((x) => {
+  const y = { ...x };
+  if (y.m === null) delete y.m;
+  if (Array.isArray(y.a) && y.a.length === 0) delete y.a;
+  if (Array.isArray(y.s) && y.s.length === 0) delete y.s;
+  if (y.rec === 0) delete y.rec;
+  if (y.d === 0) delete y.d;
+  return y;
+});
+writeFileSync('public/foods.json', JSON.stringify({ version: 2, builtFrom: 'NOURISH V26 export + menu Indonesia tambahan + variasi per komponen + USDA SR Legacy + BLS 4.0 + IFCT 2017', stats, items: compact }));
 console.log(JSON.stringify(stats, null, 1));

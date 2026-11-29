@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { LogEntry } from '../data/types';
-import type { Food } from './foods';
+import { hydrate, type Food } from './foods';
 import { computePlan, DEFAULT_PROFILE, type Profile } from './metabolic';
 import { recommend, slotBudgets } from './recommend';
 
-const foods = (JSON.parse(readFileSync('public/foods.json', 'utf8')) as { items: Food[] }).items;
+const foods = (JSON.parse(readFileSync('public/foods.json', 'utf8')) as { items: Food[] }).items.map(hydrate);
 const profile: Profile = { ...DEFAULT_PROFILE };
 const plan = computePlan(profile);
 const at = (h: number) => new Date(2026, 10, 29, h, 15);

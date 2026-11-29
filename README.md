@@ -18,8 +18,12 @@ Penerus [NOURISH](https://github.com/zakymuhammad18-create/NOURISH) dengan mekan
 - **Rekomendasi**: sisa kalori dibagi ke waktu makan yang belum lewat; porsi diskalakan agar pas;
   skor memperhitungkan tujuan (protein padat saat diet), profil pekerjaan (kantoran, lapangan, pelajar, guru, bos),
   kualitas data, dan menu yang baru dimakan. Mode “Masak” menyusun piring dari makanan inti. Berganti tiap jam.
-- **Database**: 13.000+ item: katalog NOURISH, 1.100+ menu Indonesia tambahan (chain kopi & restoran, kaki lima, minuman, minimarket), dan 7.000+ bahan & makanan dasar USDA SR Legacy bernama Indonesia. Jika tidak ketemu, aplikasi otomatis mencari di Open Food Facts dan menawarkan hitung dengan AI; makanan baru dari pengguna masuk database bersama.
-  Sebelumnya: 6.400+ item dari katalog NOURISH V26 + makanan inti dengan satuan rumah tangga.
+- **Database: 33.400+ makanan & minuman, semuanya punya kalori, protein, karbo, dan lemak.**
+  Katalog NOURISH, 1.100+ menu Indonesia tambahan (chain kopi & restoran, kaki lima, minuman, minimarket),
+  12.400+ variasi menu sehari-hari yang dihitung per komponen (lauk × cara masak × nasi, sayur, mi, nasi goreng,
+  piring warteg, kopi/teh/boba per tingkat gula, jus, roti, sereal), 5.900+ bahan USDA, 7.100+ bahan BLS Jerman,
+  dan 540 bahan IFCT India. Jika tidak ketemu, aplikasi otomatis mencari di Open Food Facts dan menawarkan hitung
+  dengan AI; makanan baru dari pengguna masuk database bersama.
   Setiap item diberi label tingkat keyakinan (Data resmi / Dihitung dari resep / Estimasi / Estimasi AI). Pencarian
   memahami sebutan sehari-hari (“mekdi”, “nasgor”, “telor”). Produk yang belum ada bisa dicari online di
   Open Food Facts atau di-scan barcodenya, atau dibuat sendiri.
@@ -30,6 +34,13 @@ Penerus [NOURISH](https://github.com/zakymuhammad18-create/NOURISH) dengan mekan
   masuk rekomendasi); makro yang hilang dilengkapi dari sisa energi.
 - **Akun**: Supabase Auth (email + kata sandi), data per akun dengan Row Level Security.
   Tanpa konfigurasi Supabase, aplikasi berjalan dalam **mode lokal** (data di peramban).
+- **Buffer estimasi AI.** Semua nilai berlabel "Estimasi AI" otomatis ditambah buffer supaya tidak kekurangan hitung:
+  +25% bila di bawah 300 kkal, +75 sampai +100 kkal bila 300 kkal ke atas (makro ikut diskalakan).
+- **Target bisa diedit.** Target kalori dan target air harian bisa diisi sendiri (Profil, Beranda ✏️, Hidrasi),
+  atau dikembalikan ke otomatis. Makro menyesuaikan target kalori.
+- **Puasa (Intermittent Fasting).** Pola 12:12 sampai OMAD 23:1, puasa 36/48/72 jam, atau atur sendiri
+  (lama puasa dalam jam, jendela makan dalam menit, termasuk di bawah 1 jam). Timer puasa, sisa jendela makan,
+  fase tubuh perkiraan, riwayat & beruntun, dan peringatan keamanan untuk puasa panjang.
 
 ## Menjalankan
 
@@ -80,6 +91,14 @@ meningkatkan layanannya. Jangan unggah foto berisi data pribadi. Fitur AI tidak 
 | Estimasi menu serupa | Disalin dari menu bernama sama di gerai yang sama |
 | Estimasi AI | Item yang gizinya kosong di NOURISH, diisi estimasi AI per porsi khas Indonesia (`data/ai-estimates-*.tsv`). Bisa dicatat, tidak dipakai untuk rekomendasi |
 | Diisi sendiri | Dimasukkan pengguna |
+
+Variasi menu sehari-hari (`scripts/composed-foods.mjs`) dihitung per komponen: gizi lauk matang per 100 g × berat
+porsi, ditambah minyak/tepung/saus sesuai cara masak, ditambah karbohidrat (mis. nasi 150 g). Label: Estimasi AI (+buffer).
+
+Sumber tambahan:
+- Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, CC BY 4.0. Not published by the
+  Max Rubner-Institut. Kalori dihitung dengan faktor UE (karbo 4, protein 4, lemak 9, serat 2, alkohol 7). Berkas `data/bls-foods.csv`.
+- Indian Food Composition Tables 2017 (IFCT, National Institute of Nutrition), via paket npm berlisensi MIT. Berkas `data/ifct2017-foods.csv`.
 
 Sumber: USDA FoodData Central SR Legacy (domain publik; berkas `data/usda-sr-legacy.csv` diambil dari paket tempo-food-db — "Food nutrition data from TempoLife (tempolife.app), CC-BY-4.0"), USDA FoodData Central (CC0), Open Food Facts (ODbL — atribusi wajib), informasi gizi publik merchant,
 dan perhitungan resep NOURISH. Status redistribusi data merchant mengikuti catatan `LICENSING-REVIEW.md` di NOURISH;

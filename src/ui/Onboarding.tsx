@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DEFAULT_PROFILE, type Profile, validateProfile } from '../lib/metabolic';
-import { BodyFields, GoalFields, LifestyleFields, PlanSummary, PreferenceFields } from './ProfileFields';
+import { BodyFields, GoalFields, LifestyleFields, PlanSummary, PreferenceFields, TargetFields } from './ProfileFields';
 
 const STEPS = ['Data tubuh', 'Keseharian', 'Tujuan', 'Ringkasan'];
 
@@ -21,7 +21,7 @@ export function Onboarding({ initialName, onDone }: { initialName: string; onDon
         {step === 0 && (<><h2>Kenalan dulu</h2><p className="muted">Data ini dipakai menghitung BMR (energi saat istirahat) dan kebutuhan kalori harianmu.</p><BodyFields p={p} set={set} /></>)}
         {step === 1 && (<><h2>Keseharianmu</h2><p className="muted">Menentukan faktor aktivitas dan tempat makan yang direkomendasikan.</p><LifestyleFields p={p} set={set} /></>)}
         {step === 2 && (<><h2>Apa tujuanmu?</h2><GoalFields p={p} set={set} /><PreferenceFields p={p} set={set} /></>)}
-        {step === 3 && (<><h2>Target harianmu, {p.name || 'kamu'}</h2><PlanSummary p={p} /></>)}
+        {step === 3 && (<><h2>Target harianmu, {p.name || 'kamu'}</h2><PlanSummary p={p} /><details className="small"><summary>Atur target kalori / air sendiri</summary><TargetFields p={p} set={set} /></details></>)}
         <div className="row-between">
           <button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Kembali</button>
           {step < STEPS.length - 1 ? (

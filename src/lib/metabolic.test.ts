@@ -47,4 +47,12 @@ describe('metabolic', () => {
     expect(pl.weeksToTarget).toBeGreaterThanOrEqual(9);
     expect(pl.weeksToTarget).toBeLessThanOrEqual(11);
   });
+  it('target kalori manual menggantikan hitungan otomatis', () => {
+    const plan = computePlan(p({ customKcal: 2345 }));
+    expect(plan.custom).toBe(true);
+    expect(plan.targetKcal).toBe(2350);
+    expect(computePlan(p({ customKcal: 100 })).targetKcal).toBe(500);
+    expect(computePlan(p({ customKcal: null })).custom).toBe(false);
+    expect(computePlan(p({ waterTargetMl: 3200 })).waterMl).toBe(3200);
+  });
 });
