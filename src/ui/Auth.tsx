@@ -64,8 +64,10 @@ export function Auth({ onLocal }: { onLocal: (s: Session) => void }) {
         <p className="muted">Hitung kebutuhan kalori harian, catat makanan dari kaki lima sampai merchant mall, dan dapatkan rekomendasi menu yang pas untuk diet maupun bulking.</p>
         <ul className="auth-points">
           <li>🔥 Target defisit & surplus, termasuk mode ekstrem</li>
-          <li>🍛 6.000+ makanan & minuman Indonesia</li>
+          <li>🍛 33.000+ makanan & minuman, semua ada kalori & makro</li>
           <li>✨ Rekomendasi menu berganti tiap jam</li>
+          <li>📸 Hitung kalori dari foto atau teks dengan AI</li>
+          <li>⏳ Puasa IF sampai 72 jam, jendela makan bisa diatur</li>
           <li>💧 Catatan hidrasi harian</li>
         </ul>
       </div>

@@ -53,7 +53,7 @@ export function LogFood({ api }: { api: AppApi }) {
     <div className="page">
       <header className="page-head">
         <h1>Catat makanan & minuman</h1>
-        <p className="muted">Cari dari 6.000+ makanan kaki lima, warteg, restoran, merchant mall, dan produk kemasan.</p>
+        <p className="muted">Cari dari 33.000+ makanan kaki lima, warteg, restoran, merchant mall, dan produk kemasan.</p>
       </header>
 
       <div className="search-bar">
