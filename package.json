@@ -1,0 +1,33 @@
+{
+  "name": "takaran",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "takaran. \u2014 pelacak kalori untuk diet & bulking, dengan database makanan Indonesia.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --force",
+    "test": "vitest run",
+    "foods": "node scripts/build-foods.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "6.3.0",
+    "typescript": "5.6.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true
+  }
+}

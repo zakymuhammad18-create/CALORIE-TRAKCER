@@ -1,0 +1,251 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CloudStore } from '../data/cloud-store';
+import { type CommunitySource, listCommunityFoods, shareFood } from '../data/community';
+import { LocalStore } from '../data/local-store';
+import { supabase } from '../data/supabase';
+import type { LogEntry, Store, WaterEntry, WeightEntry } from '../data/types';
+import { addDays, todayStr, uid } from '../lib/date';
+import { buildIndex, type Food, loadFoods, normalize } from '../lib/foods';
+import { computePlan, type Profile } from '../lib/metabolic';
+import { Auth, type Session } from './Auth';
+import { Toast } from './components';
+import { Diary } from './Diary';
+import { Home } from './Home';
+import { LogFood } from './LogFood';
+import { Onboarding } from './Onboarding';
+import { ProfilePage } from './Profile';
+import { Recs } from './Recs';
+import { Water } from './Water';
+
+export type Tab = 'beranda' | 'catat' | 'harian' | 'rekomendasi' | 'air' | 'profil';
+
+const TABS: { id: Tab; label: string; icon: string }[] = [
+  { id: 'beranda', label: 'Beranda', icon: '🏠' },
+  { id: 'catat', label: 'Catat Makanan', icon: '🍽️' },
+  { id: 'harian', label: 'Ledger Harian', icon: '📒' },
+  { id: 'rekomendasi', label: 'Rekomendasi', icon: '✨' },
+  { id: 'air', label: 'Hidrasi', icon: '💧' },
+  { id: 'profil', label: 'Profil & Target', icon: '🎯' },
+];
+
+export interface AppApi {
+  store: Store;
+  session: Session;
+  profile: Profile;
+  plan: ReturnType<typeof computePlan>;
+  foods: Food[];
+  index: ReturnType<typeof buildIndex>;
+  date: string;
+  setDate: (d: string) => void;
+  logs: LogEntry[];
+  water: WaterEntry[];
+  weights: WeightEntry[];
+  favorites: Set<string>;
+  recentIds: string[];
+  saveLog: (e: LogEntry) => Promise<void>;
+  deleteLog: (e: LogEntry) => Promise<void>;
+  addWater: (ml: number) => Promise<void>;
+  deleteWater: (id: string) => Promise<void>;
+  addWeight: (kg: number) => Promise<void>;
+  saveProfile: (p: Profile) => Promise<void>;
+  saveCustomFood: (f: Food) => Promise<void>;
+  /** Bagikan makanan baru ke database bersama (hanya mode akun, hanya nama yang belum ada). */
+  shareFood: (f: Food, source: CommunitySource) => void;
+  canShare: boolean;
+  toggleFavorite: (id: string) => Promise<void>;
+  go: (t: Tab) => void;
+  notify: (text: string, undo?: () => void) => void;
+  signOut: () => Promise<void>;
+}
+
+function storeFor(s: Session): Store {
+  return s.mode === 'cloud' && supabase ? new CloudStore(supabase, s.userId) : new LocalStore(s.userId);
+}
+
+export function App() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (supabase) {
+      supabase.auth.getSession().then(({ data }) => {
+        const u = data.session?.user;
+        setSession(u ? { mode: 'cloud', userId: u.id, email: u.email ?? '' } : null);
+      });
+      const { data } = supabase.auth.onAuthStateChange((_e, s) => {
+        const u = s?.user;
+        setSession(u ? { mode: 'cloud', userId: u.id, email: u.email ?? '' } : null);
+      });
+      return () => data.subscription.unsubscribe();
+    }
+    try {
+      const raw = localStorage.getItem('takaran/local-session');
+      setSession(raw ? (JSON.parse(raw) as Session) : null);
+    } catch {
+      setSession(null);
+    }
+    return undefined;
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (supabase) await supabase.auth.signOut();
+    localStorage.removeItem('takaran/local-session');
+    setSession(null);
+  }, []);
+
+  if (session === undefined) return <Splash text="Memuat…" />;
+  if (session === null) return <Auth onLocal={(s) => { localStorage.setItem('takaran/local-session', JSON.stringify(s)); setSession(s); }} />;
+  return <Main key={session.userId} session={session} signOut={signOut} />;
+}
+
+function Splash({ text }: { text: string }) {
+  return (
+    <div className="splash">
+      <div className="brand big">takaran<span>.</span></div>
+      <p className="muted">{text}</p>
+    </div>
+  );
+}
+
+function Main({ session, signOut }: { session: Session; signOut: () => Promise<void> }) {
+  const store = useMemo(() => storeFor(session), [session]);
+  const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
+  const [baseFoods, setBaseFoods] = useState<Food[] | null>(null);
+  const [custom, setCustom] = useState<Food[]>([]);
+  const [community, setCommunity] = useState<Food[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('beranda');
+  const [date, setDate] = useState(todayStr());
+  const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [water, setWater] = useState<WaterEntry[]>([]);
+  const [weights, setWeights] = useState<WeightEntry[]>([]);
+  const [favorites, setFavorites] = useState<Set<string>>(new Set());
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
+
+  const notify = useCallback((text: string, undo?: () => void) => {
+    setToast({ text, undo });
+    window.setTimeout(() => setToast((t) => (t?.text === text ? null : t)), 5000);
+  }, []);
+
+  useEffect(() => {
+    Promise.all([store.getProfile(), loadFoods(), store.listCustomFoods(), store.listFavorites(), store.listWeights()])
+      .then(([p, f, c, fav, w]) => {
+        setProfile(p);
+        setBaseFoods(f);
+        setCustom(c);
+        setFavorites(new Set(fav));
+        setWeights(w);
+      })
+      .catch((e: Error) => setError(e.message));
+    if (session.mode === 'cloud') void listCommunityFoods().then(setCommunity);
+  }, [store, session.mode]);
+
+  const refreshDay = useCallback(async () => {
+    try {
+      const [l, w, recent] = await Promise.all([
+        store.listLogs(date, date),
+        store.listWater(date, date),
+        store.listLogs(addDays(todayStr(), -14), todayStr()),
+      ]);
+      setLogs(l);
+      setWater(w);
+      const seen: string[] = [];
+      for (const e of [...recent].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) if (!seen.includes(e.foodId)) seen.push(e.foodId);
+      setRecentIds(seen.slice(0, 40));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, [store, date]);
+
+  useEffect(() => { void refreshDay(); }, [refreshDay]);
+
+  const foods = useMemo(() => {
+    if (!baseFoods) return [];
+    const ids = new Set(custom.map((f) => f.id));
+    return [...custom, ...community.filter((f) => !ids.has(f.id)), ...baseFoods];
+  }, [baseFoods, custom, community]);
+  const index = useMemo(() => buildIndex(foods), [foods]);
+
+  if (error) return <Splash text={`Terjadi kesalahan: ${error}`} />;
+  if (profile === undefined || baseFoods === null) return <Splash text="Menyiapkan database makanan…" />;
+  if (profile === null) {
+    return <Onboarding initialName={session.email.split('@')[0] ?? ''} onDone={async (p) => { await store.saveProfile(p); setProfile(p); }} />;
+  }
+
+  const plan = computePlan(profile);
+  const api: AppApi = {
+    store, session, profile, plan, foods, index, date, setDate, logs, water, weights, favorites, recentIds,
+    saveLog: async (e) => { await store.saveLog(e); await refreshDay(); },
+    deleteLog: async (e) => {
+      await store.deleteLog(e.id);
+      await refreshDay();
+      notify(`${e.name} dihapus`, () => { void store.saveLog(e).then(refreshDay); setToast(null); });
+    },
+    addWater: async (ml) => {
+      await store.addWater({ id: uid(), date, ml, at: new Date().toISOString() });
+      await refreshDay();
+    },
+    deleteWater: async (id) => { await store.deleteWater(id); await refreshDay(); },
+    addWeight: async (kg) => {
+      await store.addWeight({ id: uid(), date: todayStr(), kg });
+      setWeights(await store.listWeights());
+      const next = { ...profile, weightKg: kg };
+      await store.saveProfile(next);
+      setProfile(next);
+    },
+    saveProfile: async (p) => { await store.saveProfile(p); setProfile(p); notify('Profil & target disimpan'); },
+    saveCustomFood: async (f) => { await store.saveCustomFood(f); setCustom(await store.listCustomFoods()); },
+    canShare: session.mode === 'cloud',
+    shareFood: (f, source) => {
+      if (session.mode !== 'cloud' || f.kcal === null) return;
+      const key = `${normalize(f.n)}|${normalize(f.m ?? '')}`;
+      if (foods.some((x) => x.id !== f.id && `${normalize(x.n)}|${normalize(x.m ?? '')}` === key)) return;
+      void shareFood(f, source).then(() => setCommunity((c) => [{ ...f, id: `c-${f.id}`.slice(0, 80), src: 'community', rec: 0 }, ...c]));
+    },
+    toggleFavorite: async (id) => {
+      const on = !favorites.has(id);
+      await store.setFavorite(id, on);
+      const s = new Set(favorites);
+      if (on) s.add(id); else s.delete(id);
+      setFavorites(s);
+    },
+    go: setTab,
+    notify,
+    signOut,
+  };
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="brand">takaran<span>.</span><small>Diet & Bulking Tracker</small></div>
+        <nav>
+          {TABS.map((t) => (
+            <button key={t.id} className={`nav-item ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+              <span className="nav-icon">{t.icon}</span>{t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="side-foot">
+          <div className="muted small">{session.mode === 'cloud' ? `Masuk sebagai ${session.email}` : 'Mode lokal · data di perangkat ini'}</div>
+        </div>
+      </aside>
+      <main className="content">
+        {tab === 'beranda' && <Home api={api} />}
+        {tab === 'catat' && <LogFood api={api} />}
+        {tab === 'harian' && <Diary api={api} />}
+        {tab === 'rekomendasi' && <Recs api={api} />}
+        {tab === 'air' && <Water api={api} />}
+        {tab === 'profil' && <ProfilePage api={api} />}
+      </main>
+      <nav className="bottom-nav">
+        {TABS.map((t) => (
+          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
+            <span>{t.icon}</span>
+            <small>{t.label.split(' ')[0]}</small>
+          </button>
+        ))}
+      </nav>
+      <Toast text={toast?.text ?? null} onUndo={toast?.undo} />
+    </div>
+  );
+}

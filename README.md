@@ -18,10 +18,16 @@ Penerus [NOURISH](https://github.com/zakymuhammad18-create/NOURISH) dengan mekan
 - **Rekomendasi**: sisa kalori dibagi ke waktu makan yang belum lewat; porsi diskalakan agar pas;
   skor memperhitungkan tujuan (protein padat saat diet), profil pekerjaan (kantoran, lapangan, pelajar, guru, bos),
   kualitas data, dan menu yang baru dimakan. Mode “Masak” menyusun piring dari makanan inti. Berganti tiap jam.
-- **Database**: 6.400+ item dari katalog NOURISH V26 + makanan inti dengan satuan rumah tangga.
-  Setiap item diberi label tingkat keyakinan (Data resmi / Dihitung dari resep / Estimasi). Pencarian
+- **Database**: 13.000+ item: katalog NOURISH, 1.100+ menu Indonesia tambahan (chain kopi & restoran, kaki lima, minuman, minimarket), dan 7.000+ bahan & makanan dasar USDA SR Legacy bernama Indonesia. Jika tidak ketemu, aplikasi otomatis mencari di Open Food Facts dan menawarkan hitung dengan AI; makanan baru dari pengguna masuk database bersama.
+  Sebelumnya: 6.400+ item dari katalog NOURISH V26 + makanan inti dengan satuan rumah tangga.
+  Setiap item diberi label tingkat keyakinan (Data resmi / Dihitung dari resep / Estimasi / Estimasi AI). Pencarian
   memahami sebutan sehari-hari (“mekdi”, “nasgor”, “telor”). Produk yang belum ada bisa dicari online di
   Open Food Facts atau di-scan barcodenya, atau dibuat sendiri.
+- **AI foto & teks (Google Gemini, gratis)**: foto piring atau tulis menunya ("nasi padang rendang + es teh").
+  AI memecah per komponen dengan perkiraan gram, kalori, dan makro. Tiap komponen bisa dicocokkan dengan
+  database (gram dari AI × gizi per 100 g yang lebih akurat), diubah porsinya, atau dicatat sekaligus.
+- **Semua item punya kalori & makro.** Item yang di NOURISH kosong diisi "Estimasi AI" (label terpisah, tidak
+  masuk rekomendasi); makro yang hilang dilengkapi dari sisa energi.
 - **Akun**: Supabase Auth (email + kata sandi), data per akun dengan Row Level Security.
   Tanpa konfigurasi Supabase, aplikasi berjalan dalam **mode lokal** (data di peramban).
 
@@ -40,13 +46,26 @@ Uji & build: `npm test`, `npm run typecheck`, `npm run build`.
 1. Buat proyek baru di supabase.com (free tier).
 2. SQL Editor → jalankan `supabase/schema.sql`.
 3. Authentication → Providers → Email aktif. Atur **Site URL** ke domain situsmu.
-4. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable/anon key saja) di `.env.local`
+4. Jalankan juga `supabase/002_community_foods.sql` (database makanan bersama).
+5. Isi `VITE_SUPABASE_URL` dan `VITE_SUPABASE_PUBLISHABLE_KEY` (publishable/anon key saja) di `.env.local`
    atau di environment Netlify.
 
 ## Deploy ke Netlify
 
 Import repo ini di Netlify. Build command dan folder `dist` sudah diatur di `netlify.toml`.
 Tambahkan dua variabel Supabase di Site settings → Environment variables, lalu deploy ulang.
+
+### Mengaktifkan AI foto & teks
+
+1. Buka [Google AI Studio](https://aistudio.google.com/apikey) → **Create API key** (gratis, tanpa kartu).
+2. Netlify → Site configuration → Environment variables → tambah `GEMINI_API_KEY` (scope: Functions). Opsional:
+   `GEMINI_MODEL` (bawaan `gemini-2.5-flash`).
+3. Deploy ulang. Kunci hanya dipakai di `netlify/functions/ai-estimate.mjs` dan tidak pernah sampai ke browser.
+   Bila Supabase aktif, hanya pengguna yang login yang bisa memakai fungsi ini.
+
+Catatan: free tier Gemini punya batas permintaan per menit/hari, dan Google dapat memakai data free tier untuk
+meningkatkan layanannya. Jangan unggah foto berisi data pribadi. Fitur AI tidak berjalan di `npm run dev`
+(pakai `netlify dev` bila ingin mencoba lokal).
 
 ## Database makanan
 
@@ -59,9 +78,10 @@ Tambahkan dua variabel Supabase di Site settings → Environment variables, lalu
 | Dihitung dari resep | Dihitung dari komposisi bahan |
 | Estimasi referensi | Estimasi dari referensi yang belum diverifikasi vendor |
 | Estimasi menu serupa | Disalin dari menu bernama sama di gerai yang sama |
+| Estimasi AI | Item yang gizinya kosong di NOURISH, diisi estimasi AI per porsi khas Indonesia (`data/ai-estimates-*.tsv`). Bisa dicatat, tidak dipakai untuk rekomendasi |
 | Diisi sendiri | Dimasukkan pengguna |
 
-Sumber: USDA FoodData Central (CC0), Open Food Facts (ODbL — atribusi wajib), informasi gizi publik merchant,
+Sumber: USDA FoodData Central SR Legacy (domain publik; berkas `data/usda-sr-legacy.csv` diambil dari paket tempo-food-db — "Food nutrition data from TempoLife (tempolife.app), CC-BY-4.0"), USDA FoodData Central (CC0), Open Food Facts (ODbL — atribusi wajib), informasi gizi publik merchant,
 dan perhitungan resep NOURISH. Status redistribusi data merchant mengikuti catatan `LICENSING-REVIEW.md` di NOURISH;
 jaga repo tetap privat sampai ditinjau.
 

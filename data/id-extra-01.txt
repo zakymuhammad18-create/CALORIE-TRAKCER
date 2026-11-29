@@ -1,0 +1,328 @@
+# Chain restoran & mie populer (estimasi AI per porsi gerai)
+@ m=Mie Gacoan; cat=Mie Gacoan; v=merchant; b=porsi; s=utama; d=0
+Mie Suit (tidak pedas)|520|15|72|19|1 porsi
+Mie Hompimpa level 1|560|15|74|22|1 porsi
+Mie Hompimpa level 3|570|15|75|22|1 porsi
+Mie Hompimpa level 5|580|15|76|23|1 porsi
+Mie Hompimpa level 8|590|15|77|23|1 porsi
+Mie Gacoan level 1|560|15|74|22|1 porsi
+Mie Gacoan level 3|570|15|75|22|1 porsi
+Mie Gacoan level 5|580|15|76|23|1 porsi
+Mie Gacoan level 8|590|15|77|23|1 porsi
+Udang Keju (3 pcs)|240|9|20|14|3 pcs
+Udang Rambutan (3 pcs)|260|9|22|15|3 pcs
+Siomay Ayam (4 pcs)|200|12|18|9|4 pcs
+Lumpia Udang (3 pcs)|250|8|22|14|3 pcs
+Pangsit Goreng (5 pcs)|280|8|26|16|5 pcs
+@ s=snack; d=1
+Es Gobak Sodor|180|1|44|0.5|1 gelas
+Es Teklek|170|0.5|42|0.3|1 gelas
+Es Sluku Bathok|190|1|46|0.5|1 gelas
+Es Petak Umpet|200|2|42|3|1 gelas
+Es Teh Manis|120|0|30|0|1 gelas
+Es Jeruk|130|0.5|32|0.2|1 gelas
+Lemon Tea|120|0|30|0|1 gelas
+Milo Dinosaur|280|6|42|9|1 gelas
+@ m=Mixue; cat=Mixue; v=merchant; b=porsi; s=snack; d=1
+Ice Cream Cone|110|2|18|3.5|1 cone
+Sundae Strawberry|240|4|40|7|1 cup
+Sundae Cokelat|260|4|42|8|1 cup
+Sundae Boba|290|4|50|8|1 cup
+Sundae Oreo|280|4|44|9.5|1 cup
+Mixue Ice Cream Jumbo Cone|190|3.5|31|6|1 cone
+Boba Shake|350|4|62|9|1 cup
+Brown Sugar Pearl Milk Tea|380|4|68|10|1 cup
+Pearl Milk Tea|320|3|58|8.5|1 cup
+Original Milk Tea|260|3|46|7.5|1 cup
+Coconut Jelly Milk Tea|300|3|54|8|1 cup
+Oats Milk Tea|320|4|56|8.5|1 cup
+Fresh Squeezed Lemonade|160|0|40|0|1 cup
+Lemon Black Tea|150|0|38|0|1 cup
+Lemon Jasmine Tea|150|0|38|0|1 cup
+Peach Earl Grey Tea|180|0.5|44|0.3|1 cup
+Passion Fruit Jasmine Tea|200|0.5|48|0.5|1 cup
+Kiwi Fruit Tea|190|0.5|46|0.5|1 cup
+Mango Smoothie|260|2|58|2.5|1 cup
+Strawberry Mi Shake|300|4|52|8.5|1 cup
+Chocolate Lava Smoothie|340|5|56|11|1 cup
+Kopi Susu Mixue (Mi Coffee)|220|3|38|6|1 cup
+Supreme Mango Sundae|300|4|52|9|1 cup
+@ m=Kopi Kenangan; cat=Kopi Kenangan; v=merchant; b=porsi; s=snack,sarapan; d=1
+Kopi Kenangan Mantan (Regular)|220|5|34|7|1 gelas regular
+Kopi Kenangan Mantan (Large)|300|7|46|9.5|1 gelas large
+Kopi Susu Ayam Gula Aren|240|5|38|7.5|1 gelas
+Caramel Macchiato|230|6|34|8|1 gelas
+Hazelnut Latte|220|6|32|7.5|1 gelas
+Vanilla Latte|210|6|30|7.5|1 gelas
+Caffe Latte|160|7|14|8|1 gelas
+Cappuccino|140|6|12|7|1 gelas
+Matcha Latte|230|6|36|7|1 gelas
+Chocolate|260|6|40|9|1 gelas
+Avocuddle|300|5|38|14|1 gelas
+Kopi Susu Kelapa|230|3|32|10|1 gelas
+Butterscotch Sea Salt Latte|280|6|38|11|1 gelas
+Kenangan Signature Chocolate|270|7|40|9|1 gelas
+Iced Lychee Tea|150|0|38|0|1 gelas
+Iced Lemon Tea|140|0|35|0|1 gelas
+Americano (tanpa gula)|10|0.5|1.5|0|1 gelas
+@ s=sarapan,snack; d=0
+Roti Kenangan Cokelat|320|7|42|14|1 pcs
+Roti Kenangan Keju|330|9|38|16|1 pcs
+Chicken Floss Bun|290|9|38|11|1 pcs
+Croissant Butter|260|5|26|15|1 pcs
+@ m=Janji Jiwa; cat=Kopi Janji Jiwa; v=merchant; b=porsi; s=snack,sarapan; d=1
+Kopi Susu Janji Jiwa|210|5|32|7|1 gelas
+Es Kopi Susu Gula Aren|230|5|36|7.5|1 gelas
+Kopi Soklat|260|6|38|9|1 gelas
+Kopi Susu Kelapa Jiwa|230|3|32|10|1 gelas
+Caramel Latte|240|6|36|8|1 gelas
+Hazelnut Latte|230|6|34|8|1 gelas
+Matcha Latte|230|6|36|7|1 gelas
+Red Velvet Latte|260|6|40|8.5|1 gelas
+Kopi Avocado|300|5|38|14|1 gelas
+Toast Jiwa Cokelat Keju|380|10|46|17|1 porsi
+Toast Jiwa Sapi Lada Hitam|420|16|44|20|1 porsi
+@ m=Point Coffee; cat=Point Coffee (Indomaret); v=merchant; b=porsi; s=snack,sarapan; d=1
+Kopi Susu Point Coffee|190|5|28|6.5|1 gelas
+Caffe Latte|170|7|16|8.5|1 gelas
+Cappuccino|150|6|14|7.5|1 gelas
+Caramel Macchiato|240|6|36|8|1 gelas
+Hazelnut Latte|230|6|34|8|1 gelas
+Chocolate|260|6|40|9|1 gelas
+Matcha Latte|230|6|36|7|1 gelas
+Red Velvet|260|6|40|8.5|1 gelas
+Americano|10|0.5|1.5|0|1 gelas
+Iced Lemon Tea|140|0|35|0|1 gelas
+@ m=Es Teh Indonesia; cat=Es Teh Indonesia; v=merchant; b=porsi; s=snack; d=1
+Es Teh Original (Jumbo)|160|0|40|0|1 cup jumbo
+Es Teh Lemon|170|0|42|0|1 cup
+Es Teh Leci|190|0.3|47|0|1 cup
+Es Teh Susu|240|3|42|6.5|1 cup
+Chizu Red Velvet|330|5|46|14|1 cup
+Chizu Matcha|320|5|44|14|1 cup
+Thai Tea|280|3|48|8.5|1 cup
+Milo Kepal|300|6|46|10|1 cup
+Teh Tarik|230|3|38|7|1 cup
+Yakult Mango|190|1.5|45|0.3|1 cup
+@ m=Solaria; cat=Solaria; v=merchant; b=porsi; s=utama; d=0
+Nasi Goreng Spesial|720|26|90|28|1 porsi
+Nasi Goreng Seafood|680|26|88|24|1 porsi
+Nasi Goreng Ayam|700|26|90|26|1 porsi
+Nasi Goreng Teri Medan|680|22|90|25|1 porsi
+Mie Goreng Spesial|700|24|86|29|1 porsi
+Kwetiau Goreng|680|20|86|28|1 porsi
+Kwetiau Siram Sapi|620|26|80|21|1 porsi
+Ifumie Seafood|720|26|80|32|1 porsi
+Nasi Ayam Lada Hitam|680|32|84|22|1 porsi
+Nasi Ayam Cabe Garam|720|30|84|28|1 porsi
+Nasi Ayam Bumbu Bali|700|30|86|25|1 porsi
+Nasi Sapi Lada Hitam|720|32|84|27|1 porsi
+Nasi Sapo Tahu|600|24|80|20|1 porsi
+Chicken Cordon Bleu|780|38|60|42|1 porsi
+Chicken Steak|750|40|50|42|1 porsi
+Capcay Goreng|300|12|20|19|1 porsi
+Soup Asparagus|180|8|18|8|1 mangkuk
+@ s=snack; d=1
+Es Teh Manis|120|0|30|0|1 gelas
+Jus Alpukat|330|3|36|20|1 gelas
+Jus Jeruk|150|1.5|35|0.5|1 gelas
+@ m=Richeese Factory; cat=Richeese Factory; v=merchant; b=porsi; s=utama; d=0
+Fire Chicken 1 pcs (paha atas)|330|22|14|21|1 pcs
+Fire Chicken 1 pcs (dada)|360|28|14|21|1 pcs
+Fire Wings (2 pcs)|300|18|12|20|2 pcs
+Paket Fire Chicken + Nasi|560|26|62|22|1 paket
+Paket Fire Chicken + Nasi + Saus Keju|640|28|66|28|1 paket
+Saus Keju (cup)|80|1.5|4|6.5|1 cup
+Cheese Rice Bowl|560|20|68|22|1 bowl
+Fire Chicken Burger|480|20|46|23|1 pcs
+Nasi Putih|210|4|46|0.5|1 porsi
+French Fries (Reguler)|300|4|38|15|1 porsi
+Cheese Fries|380|7|42|20|1 porsi
+@ s=snack; d=1
+Cheese Float|310|5|44|12|1 gelas
+Iced Lychee Tea|150|0|38|0|1 gelas
+@ m=Pizza Hut Indonesia; cat=Pizza Hut; v=merchant; b=porsi; s=utama; d=0
+Pizza Super Supreme Pan (1 slice reguler)|260|11|26|12|1 slice
+Pizza Meat Lovers Pan (1 slice reguler)|290|13|26|15|1 slice
+Pizza Black Pepper Beef Pan (1 slice)|250|11|26|11|1 slice
+Pizza American Favorite Pan (1 slice)|260|11|26|12|1 slice
+Pizza Tuna Melt Pan (1 slice)|250|11|26|11|1 slice
+Pizza Cheese Lovers Pan (1 slice)|270|12|26|13|1 slice
+Pizza Super Supreme Stuffed Crust (1 slice)|320|14|30|16|1 slice
+Pizza Thin Crust (1 slice)|190|9|18|9|1 slice
+Spaghetti Bolognese|520|20|72|17|1 porsi
+Fettuccine Carbonara|650|20|66|34|1 porsi
+Beef Lasagna|560|26|46|30|1 porsi
+Chicken Wings (5 pcs)|420|32|8|29|5 pcs
+Garlic Bread (4 pcs)|330|8|38|16|4 pcs
+Cheesy Garlic Bread|400|13|38|22|1 porsi
+Cream Soup|200|5|18|12|1 mangkuk
+Pizza Hut Salad Bar (1 piring)|250|5|18|18|1 piring
+@ s=snack; d=1
+Ice Lemon Tea|150|0|38|0|1 gelas
+Hot Chocolate|220|6|34|7|1 gelas
+@ m=Yoshinoya; cat=Yoshinoya; v=merchant; b=porsi; s=utama; d=0
+Beef Bowl Regular|650|26|88|21|1 bowl reguler
+Beef Bowl Large|850|34|114|28|1 bowl large
+Beef Bowl Small|480|19|66|15|1 bowl kecil
+Chicken Teriyaki Bowl|620|30|90|15|1 bowl
+Yakiniku Bowl|680|26|90|24|1 bowl
+Curry Beef Bowl|780|26|112|25|1 bowl
+Chicken Katsu Curry|880|32|120|30|1 porsi
+Beef Rice Spicy|680|26|90|23|1 bowl
+Miso Soup|40|3|4|1.5|1 mangkuk
+Salad|60|1.5|6|3.5|1 porsi
+@ m=Geprek Bensu; cat=Ayam Geprek; v=merchant; b=porsi; s=utama; d=0
+Ayam Geprek + Nasi (paha atas)|720|32|74|33|1 porsi
+Ayam Geprek + Nasi (dada)|740|38|74|32|1 porsi
+Ayam Geprek Keju + Nasi|820|38|76|40|1 porsi
+Ayam Geprek Mozarella + Nasi|860|40|76|44|1 porsi
+Ayam Geprek tanpa Nasi|420|28|18|26|1 potong
+Nasi Putih|210|4|46|0.5|1 porsi
+Sambal Bawang (porsi geprek)|80|1|4|7|1 porsi
+Tahu Goreng (2 pcs)|160|9|4|12|2 pcs
+Tempe Goreng (2 pcs)|200|10|9|14|2 pcs
+Terong Goreng|120|1.5|8|9.5|1 porsi
+@ m=Ayam Geprek Preksu; cat=Ayam Geprek
+Ayam Geprek + Nasi|720|32|74|33|1 porsi
+Ayam Geprek Keju + Nasi|820|38|76|40|1 porsi
+Ayam Geprek Sambal Matah + Nasi|740|32|76|34|1 porsi
+@ m=D'Cost; cat=D'Cost Seafood; v=merchant; b=porsi; s=utama; d=0
+Nasi Putih (bakul kecil)|330|6|73|0.8|1 bakul kecil
+Udang Goreng Mentega|380|24|18|24|1 porsi
+Cumi Goreng Tepung|360|20|28|19|1 porsi
+Ikan Gurame Asam Manis|650|45|46|30|1 porsi
+Kepiting Saus Padang|420|30|18|25|1 porsi
+Kerang Hijau Saus Padang|260|20|14|13|1 porsi
+Ikan Kakap Bakar|380|50|6|17|1 porsi
+Cah Kangkung Terasi|140|4|8|10|1 porsi
+Sayur Asem|90|2|14|2.5|1 mangkuk
+Tahu Telor|380|18|20|26|1 porsi
+@ m=Bebek Kaleyo; cat=Bebek Kaleyo; v=merchant; b=porsi; s=utama; d=0
+Bebek Goreng + Nasi|880|38|70|50|1 porsi
+Bebek Bakar Madu + Nasi|900|38|80|47|1 porsi
+Bebek Goreng (tanpa nasi)|560|32|12|43|1 potong
+Ayam Goreng Kremes + Nasi|780|34|76|37|1 porsi
+@ m=Waroeng Steak & Shake; cat=Waroeng Steak & Shake; v=merchant; b=porsi; s=utama; d=0
+Chicken Steak Crispy|650|30|50|36|1 porsi
+Sirloin Steak|620|38|40|34|1 porsi
+Tenderloin Steak|580|40|40|28|1 porsi
+Double Chicken Steak|900|48|60|52|1 porsi
+Chicken Cordon Bleu|780|38|58|42|1 porsi
+Spaghetti Bolognese|480|18|68|15|1 porsi
+Nasi Putih|210|4|46|0.5|1 porsi
+Kentang Goreng|300|4|38|15|1 porsi
+@ s=snack; d=1
+Milk Shake Cokelat|380|9|56|13|1 gelas
+Milk Shake Strawberry|360|8|56|12|1 gelas
+Es Teh Manis|120|0|30|0|1 gelas
+@ m=Bakso Boedjangan; cat=Bakso Boedjangan; v=merchant; b=porsi; s=utama; d=0
+Bakso Urat Komplit|480|28|40|22|1 mangkuk
+Bakso Beranak|560|32|42|28|1 mangkuk
+Bakso Mercon|500|28|42|24|1 mangkuk
+Bakso Iga|620|36|38|35|1 mangkuk
+Mie Ayam Bakso|560|26|66|21|1 mangkuk
+Bakso Aci|380|10|58|11|1 mangkuk
+@ m=Texas Chicken; cat=Texas Chicken; v=merchant; b=porsi; s=utama; d=0
+Ayam Original 1 pcs (paha atas)|330|22|12|22|1 pcs
+Ayam Original 1 pcs (dada)|380|30|14|23|1 pcs
+Ayam Spicy 1 pcs|350|23|13|23|1 pcs
+Honey Butter Biscuit|220|4|24|12|1 pcs
+Paket Ayam + Nasi|540|26|58|22|1 paket
+Jalapeno Poppers (5 pcs)|300|7|28|18|5 pcs
+@ m=Gong Cha; cat=Gong Cha; v=merchant; b=porsi; s=snack; d=1
+Milk Foam Green Tea|250|3|36|10|1 cup L
+Pearl Milk Tea|360|3|64|10|1 cup L
+Brown Sugar Milk Tea with Pearl|420|4|76|11|1 cup L
+Taro Milk Tea|380|3|66|11|1 cup L
+Earl Grey Milk Tea 3J|420|4|76|11|1 cup L
+Mango Yogurt|260|3|56|3|1 cup L
+Strawberry Smoothie|300|2|68|2.5|1 cup L
+Lemon Juice with Aiyu Jelly|200|0.3|50|0|1 cup L
+@ m=Haus!; cat=Haus!; v=merchant; b=porsi; s=snack; d=1
+Choco Lava|400|6|60|15|1 cup
+Taro Boba|380|3|66|11|1 cup
+Thai Tea|320|3|54|10|1 cup
+Matcha Lava|380|6|56|14|1 cup
+Brown Sugar Boba|420|4|76|11|1 cup
+Oreo Cheese|420|6|58|18|1 cup
+Lemon Tea|150|0|38|0|1 cup
+@ s=snack; d=0
+Roti Bakar Cokelat Keju|420|11|50|19|1 porsi
+Ayam Pop Bites|320|18|22|18|1 porsi
+@ m=Starbucks Indonesia; cat=Starbucks; v=merchant; b=porsi; s=snack,sarapan; d=1
+Caffe Latte (Tall)|150|10|15|6|1 tall
+Caffe Latte (Grande)|190|13|19|7|1 grande
+Cappuccino (Tall)|100|7|10|4|1 tall
+Caramel Macchiato (Tall)|200|8|28|6|1 tall
+Caramel Macchiato (Grande)|250|10|35|7|1 grande
+Java Chip Frappuccino (Tall)|300|4|46|12|1 tall
+Java Chip Frappuccino (Grande)|400|5|62|15|1 grande
+Caramel Frappuccino (Grande)|370|4|58|14|1 grande
+Green Tea Latte (Grande)|240|12|34|7|1 grande
+Green Tea Cream Frappuccino (Grande)|380|5|60|13|1 grande
+Signature Chocolate (Grande)|350|13|44|15|1 grande
+Asian Dolce Latte (Grande)|250|10|34|8|1 grande
+Americano (Grande)|15|1|2|0|1 grande
+Iced Shaken Lemon Tea (Grande)|100|0|25|0|1 grande
+@ s=sarapan,snack; d=0
+Chicken Sausage Puff|340|10|26|22|1 pcs
+Beef Lasagna|480|24|36|27|1 porsi
+Chocolate Croissant|330|6|34|19|1 pcs
+Butter Croissant|300|6|30|17|1 pcs
+Tuna Puff|310|9|26|19|1 pcs
+Banana Cake|320|4|44|14|1 slice
+Cheesecake|400|7|30|28|1 slice
+@ m=Dunkin' Indonesia; cat=Dunkin'; v=merchant; b=porsi; s=snack,sarapan; d=0
+Donat Glazed|220|3|26|12|1 pcs
+Donat Choco Glazed|260|3|32|13|1 pcs
+Donat Bavarian|270|4|34|13|1 pcs
+Donat Boston Cream|280|4|36|13|1 pcs
+Munchkins (5 pcs)|250|3|30|13|5 pcs
+@ d=1
+Iced Coffee Latte|200|6|28|7|1 gelas
+Hot Chocolate|240|6|36|8|1 gelas
+@ m=Sederhana; cat=Restoran Sederhana; v=padang; b=porsi; s=utama; d=0
+Nasi Rendang|720|28|80|31|1 porsi
+Nasi Ayam Pop|620|30|78|20|1 porsi
+Nasi Ayam Bakar|680|34|80|24|1 porsi
+Nasi Gulai Tunjang|680|20|82|30|1 porsi
+Nasi Dendeng Batokok|700|30|82|28|1 porsi
+Nasi Gulai Ikan Kakap|640|30|78|23|1 porsi
+Nasi Telur Dadar Padang|620|18|80|25|1 porsi
+Nasi Paru Goreng|700|28|80|30|1 porsi
+Rendang (1 potong)|260|20|6|17|1 potong
+Ayam Pop (1 potong)|240|26|2|14|1 potong
+Gulai Otak|260|12|6|21|1 porsi
+Sayur Nangka (kuah gulai)|120|2|10|8|1 porsi
+Daun Singkong Rebus|40|3|5|1|1 porsi
+Sambal Ijo|70|1|5|5.5|1 porsi
+Perkedel Kentang|140|3|14|8|1 pcs
+@ m=Sop Buntut Cut Meutia; cat=Sop Buntut; v=merchant; b=porsi; s=utama; d=0
+Sop Buntut Kuah|520|34|14|36|1 mangkuk
+Sop Buntut Goreng|620|36|16|45|1 porsi
+Sop Buntut Bakar|580|36|20|38|1 porsi
+Nasi Putih|210|4|46|0.5|1 porsi
+@ m=Ramen Bajuri; cat=Ramen Bajuri; v=merchant; b=porsi; s=utama; d=0
+Ramen Original|520|18|70|18|1 mangkuk
+Ramen Spicy Level 3|540|18|72|19|1 mangkuk
+Ramen Karage|680|28|78|27|1 mangkuk
+Ramen Kuah Kare|600|20|76|23|1 mangkuk
+Gyoza Goreng (5 pcs)|280|10|26|15|5 pcs
+@ m=HokBen; cat=HokBen; v=merchant; b=porsi; s=utama; d=0
+Bento Spesial 1|820|34|110|26|1 bento
+Bento Spesial 2|860|36|112|29|1 bento
+Bento Spesial 3|880|34|116|30|1 bento
+Hoka Hemat 1|600|24|86|17|1 porsi
+Hoka Hemat 2|620|24|88|18|1 porsi
+Chicken Teriyaki Rice Bowl|600|26|88|15|1 bowl
+Egg Chicken Roll (2 pcs)|220|10|14|14|2 pcs
+Ekkado (2 pcs)|190|7|14|12|2 pcs
+Shrimp Roll (2 pcs)|200|8|16|12|2 pcs
+Kani Roll (2 pcs)|180|6|16|10|2 pcs
+@ m=Popeyes Indonesia; cat=Popeyes; v=merchant; b=porsi; s=utama; d=0
+Ayam Bonafide 1 pcs (paha atas)|340|22|12|23|1 pcs
+Ayam Bonafide 1 pcs (dada)|400|32|14|24|1 pcs
+Chicken Sandwich|690|28|50|42|1 pcs
+Cajun Rice|200|4|32|6|1 porsi
+Biscuit|230|4|26|12|1 pcs
