@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CloudStore } from '../data/cloud-store';
 import { type CommunitySource, listCommunityFoods, shareFood } from '../data/community';
 import { LocalStore } from '../data/local-store';
+import { alreadyMigrated, localData, type LocalData, markMigrated, migrateToCloud } from '../data/migrate';
 import { supabase } from '../data/supabase';
 import type { LogEntry, Store, WaterEntry, WeightEntry } from '../data/types';
 import { addDays, todayStr, uid } from '../lib/date';
@@ -123,6 +124,8 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [recentIds, setRecentIds] = useState<string[]>([]);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
+  const [pendingLocal, setPendingLocal] = useState<LocalData[] | null>(null);
+  const [migrating, setMigrating] = useState(false);
 
   const notify = useCallback((text: string, undo?: () => void) => {
     setToast({ text, undo });
@@ -139,8 +142,39 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
         setWeights(w);
       })
       .catch((e: Error) => setError(e.message));
-    if (session.mode === 'cloud') void listCommunityFoods().then(setCommunity);
-  }, [store, session.mode]);
+    if (session.mode === 'cloud') {
+      void listCommunityFoods().then(setCommunity);
+      if (!alreadyMigrated(session.userId)) void localData().then((d) => setPendingLocal(d.length ? d : null)).catch(() => undefined);
+    }
+  }, [store, session.mode, session.userId]);
+
+  const runMigration = async () => {
+    if (!pendingLocal) return;
+    setMigrating(true);
+    try {
+      const r = await migrateToCloud(store, pendingLocal);
+      markMigrated(session.userId);
+      setPendingLocal(null);
+      const [p, c, fav, w] = await Promise.all([store.getProfile(), store.listCustomFoods(), store.listFavorites(), store.listWeights()]);
+      setProfile(p); setCustom(c); setFavorites(new Set(fav)); setWeights(w);
+      await refreshDay();
+      notify(`Data lokal dipindahkan: ${r.logs} catatan makan, ${r.water} catatan air, ${r.weights} berat badan`);
+    } catch (e) {
+      notify(`Gagal memindahkan data: ${(e as Error).message}`);
+    } finally {
+      setMigrating(false);
+    }
+  };
+  const skipMigration = () => { markMigrated(session.userId); setPendingLocal(null); };
+  const migrateBanner = pendingLocal && (
+    <div className="migrate-banner">
+      <span>📦 Ada data dari <b>mode lokal</b> di perangkat ini ({pendingLocal.reduce((n, d) => n + d.logs.length, 0)} catatan makan{pendingLocal.some((d) => d.profile) ? ', profil & target' : ''}). Pindahkan ke akunmu supaya tersimpan di server?</span>
+      <div className="row wrap">
+        <button className="btn primary" disabled={migrating} onClick={() => void runMigration()}>{migrating ? 'Memindahkan…' : 'Pindahkan ke akun'}</button>
+        <button className="btn ghost" disabled={migrating} onClick={skipMigration}>Abaikan</button>
+      </div>
+    </div>
+  );
 
   const refreshDay = useCallback(async () => {
     try {
@@ -170,6 +204,9 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
 
   if (error) return <Splash text={`Terjadi kesalahan: ${error}`} />;
   if (profile === undefined || baseFoods === null) return <Splash text="Menyiapkan database makanan…" />;
+  if (profile === null && pendingLocal?.some((d) => d.profile)) {
+    return <div className="page migrate-page"><div className="brand big">takaran<span>.</span></div>{migrateBanner}</div>;
+  }
   if (profile === null) {
     return <Onboarding initialName={session.email.split('@')[0] ?? ''} onDone={async (p) => { await store.saveProfile(p); setProfile(p); }} />;
   }
@@ -232,6 +269,7 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
         </div>
       </aside>
       <main className="content">
+        {migrateBanner}
         {tab === 'beranda' && <Home api={api} />}
         {tab === 'catat' && <LogFood api={api} />}
         {tab === 'harian' && <Diary api={api} />}
