@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arah B · Kartu hangat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #fff8f1; --card: #ffffff; --line: #f1e4d6; --text: #3b2a20; --muted: #8a7566;
+    --coral: #ff7a59; --coral-soft: #ffe6dd; --leaf: #2f9e6e; --leaf-soft: #ddf3e8; --sun: #f5a524; --sun-soft: #fff1d6;
+    --sky: #3b9ae1; --sky-soft: #e1f0fc; --grape: #8b5cf6; --grape-soft: #efe7ff;
+    font-family: 'Nunito', system-ui, sans-serif; color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 430px; margin: 0 auto; padding: 16px 16px 110px; display: flex; flex-direction: column; gap: 14px; }
+  .hello { display: flex; gap: 12px; align-items: center; }
+  .hello .face { width: 52px; height: 52px; border-radius: 18px; background: var(--sun-soft); display: grid; place-items: center; font-size: 1.7rem; flex: none; }
+  .hello h1 { margin: 0; font-size: 1.25rem; font-weight: 900; }
+  .hello p { margin: 2px 0 0; font-size: .82rem; color: var(--muted); }
+  .card { background: var(--card); border-radius: 26px; padding: 16px; box-shadow: 0 6px 20px rgba(120, 72, 40, .07); border: 1px solid var(--line); }
+  .sum { background: linear-gradient(160deg, #ff8a65, #ff6f61); color: #fff; border: 0; box-shadow: 0 12px 28px rgba(255, 111, 97, .32); }
+  .sum .lbl { font-size: .82rem; opacity: .9; font-weight: 700; }
+  .sum .num { font-size: 2.6rem; font-weight: 900; letter-spacing: -.02em; line-height: 1.05; }
+  .sum .num small { font-size: 1rem; font-weight: 700; }
+  .sum .track { height: 14px; background: rgba(255,255,255,.3); border-radius: 99px; margin: 12px 0 8px; overflow: hidden; }
+  .sum .track i { display: block; height: 100%; width: 59%; background: #fff; border-radius: 99px; }
+  .sum .row { display: flex; justify-content: space-between; font-size: .8rem; font-weight: 700; opacity: .95; }
+  .macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .mac { background: rgba(255,255,255,.18); border-radius: 16px; padding: 8px 10px; }
+  .mac span { font-size: .72rem; font-weight: 700; opacity: .9; }
+  .mac b { display: block; font-size: 1rem; }
+  .mac b small { font-weight: 600; font-size: .7rem; opacity: .85; }
+  .mac .t { height: 5px; background: rgba(255,255,255,.3); border-radius: 9px; margin-top: 5px; overflow: hidden; }
+  .mac .t i { display: block; height: 100%; background: #fff; border-radius: 9px; }
+  h2 { margin: 6px 4px -4px; font-size: 1.05rem; font-weight: 900; }
+  .slot { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; }
+  .slot .pic { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; font-size: 1.8rem; }
+  .slot b { font-size: .98rem; font-weight: 800; }
+  .slot small { display: block; color: var(--muted); font-size: .78rem; font-weight: 600; }
+  .slot .k { text-align: right; font-weight: 900; font-size: 1rem; }
+  .slot .k small { font-weight: 600; }
+  .slot .plus { width: 48px; height: 48px; border-radius: 16px; border: 0; background: var(--coral-soft); color: var(--coral); font-size: 1.6rem; font-weight: 900; }
+  .slots { display: flex; flex-direction: column; gap: 10px; }
+  .slot.card { padding: 12px; }
+  .badge { display: inline-block; font-size: .66rem; padding: 2px 8px; border-radius: 99px; font-weight: 800; margin-top: 3px; }
+  .b-A { background: var(--leaf-soft); color: #1d7a52; }
+  .b-B { background: var(--sky-soft); color: #1f6fae; }
+  .b-AI { background: var(--sun-soft); color: #9a5b00; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile h3 { margin: 0; font-size: .86rem; font-weight: 800; }
+  .tile .big { font-size: 1.45rem; font-weight: 900; margin: 4px 0; }
+  .tile .big small { font-size: .78rem; color: var(--muted); font-weight: 700; }
+  .glasses { display: flex; gap: 3px; margin: 6px 0 10px; flex-wrap: wrap; }
+  .glasses i { width: 14px; height: 20px; border-radius: 3px 3px 5px 5px; background: var(--sky-soft); border: 1.5px solid #b8dcf6; }
+  .glasses i.f { background: var(--sky); border-color: var(--sky); }
+  .tile button { width: 100%; min-height: 44px; border: 0; border-radius: 14px; background: var(--sky-soft); color: #1f6fae; font: inherit; font-weight: 800; }
+  .tile.fast button { background: var(--grape-soft); color: #6d3fd8; }
+  .moon { position: relative; height: 10px; background: var(--grape-soft); border-radius: 99px; margin: 10px 0 6px; overflow: hidden; }
+  .moon i { display: block; height: 100%; width: 86%; background: var(--grape); border-radius: 99px; }
+  .tile p { margin: 0 0 10px; font-size: .74rem; color: var(--muted); font-weight: 700; }
+  /* piring */
+  .platecard .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .platecard .head h3 { margin: 0; font-size: 1rem; font-weight: 900; }
+  .platecard .head p { margin: 2px 0 0; color: var(--muted); font-size: .78rem; font-weight: 700; }
+  .platecard .head .tot { font-size: 1.4rem; font-weight: 900; color: var(--coral); white-space: nowrap; }
+  .plate { position: relative; width: 210px; height: 210px; margin: 12px auto 6px; border-radius: 50%; background: radial-gradient(circle, #fff 58%, #f4ebe2 59%, #fff 64%, #efe3d6 100%); box-shadow: inset 0 0 0 1px var(--line), 0 10px 24px rgba(120,72,40,.1); }
+  .plate span { position: absolute; font-size: 2rem; filter: drop-shadow(0 2px 2px rgba(0,0,0,.08)); }
+  .plate em { position: absolute; font-style: normal; font-size: .62rem; font-weight: 800; background: #fff; border: 1px solid var(--line); border-radius: 99px; padding: 1px 6px; white-space: nowrap; }
+  .items { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .it { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; background: #fffaf5; border: 1px solid var(--line); border-radius: 18px; padding: 8px 8px 8px 10px; }
+  .it .e { font-size: 1.4rem; text-align: center; }
+  .it b { font-size: .88rem; font-weight: 800; }
+  .it small { display: block; font-size: .72rem; color: var(--muted); font-weight: 700; }
+  .step { display: flex; align-items: center; gap: 2px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+  .step button { width: 44px; height: 44px; border: 0; background: none; color: var(--coral); font: inherit; font-size: 1.3rem; font-weight: 900; }
+  .step span { min-width: 44px; text-align: center; font-weight: 900; font-size: .86rem; }
+  .cta { width: 100%; min-height: 52px; border: 0; border-radius: 18px; background: var(--leaf); color: #fff; font: inherit; font-weight: 900; font-size: 1rem; margin-top: 12px; box-shadow: 0 8px 18px rgba(47,158,110,.3); }
+  .tip { display: flex; gap: 10px; align-items: flex-start; background: var(--leaf-soft); border-radius: 20px; padding: 12px 14px; font-size: .84rem; font-weight: 700; color: #1d5e42; }
+  nav { position: fixed; bottom: 12px; left: 16px; right: 16px; max-width: 398px; margin: 0 auto; display: flex; justify-content: space-around; align-items: center; padding: 6px; background: #fff; border-radius: 24px; box-shadow: 0 10px 30px rgba(120,72,40,.16); }
+  nav a { min-width: 56px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: .68rem; font-weight: 800; color: var(--muted); text-decoration: none; border-radius: 18px; }
+  nav a i { font-style: normal; font-size: 1.2rem; }
+  nav a.on { background: var(--coral-soft); color: var(--coral); }
+  nav .fab { width: 54px; height: 54px; background: var(--coral); color: #fff; font-size: 1.8rem; font-weight: 900; border-radius: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hello">
+    <div class="face">🌤️</div>
+    <div><h1>Selamat siang, Budi!</h1><p>Sudah 6 hari berturut-turut mencatat. Mantap 🔥</p></div>
+  </div>
+
+  <section class="card sum">
+    <div class="lbl">Sisa kalori hari ini</div>
+    <div class="num">820 <small>kkal</small></div>
+    <div class="track"><i></i></div>
+    <div class="row"><span>Sudah makan 1.190</span><span>Target diet 2.010</span></div>
+    <div class="macros">
+      <div class="mac"><span>Protein</span><b>44 <small>/ 140 g</small></b><div class="t"><i style="width:31%"></i></div></div>
+      <div class="mac"><span>Karbo</span><b>140 <small>/ 226 g</small></b><div class="t"><i style="width:62%"></i></div></div>
+      <div class="mac"><span>Lemak</span><b>49 <small>/ 67 g</small></b><div class="t"><i style="width:73%"></i></div></div>
+    </div>
+  </section>
+
+  <h2>Makan apa hari ini?</h2>
+  <div class="slots">
+    <div class="slot card"><div class="pic" style="background:var(--sun-soft)">🍳</div><div><b>Sarapan</b><small>Nasi uduk + telur balado</small><span class="badge b-B">Dihitung dari resep</span></div><div class="k">412<small> kkal</small></div></div>
+    <div class="slot card"><div class="pic" style="background:var(--coral-soft)">🍛</div><div><b>Makan siang</b><small>Nasi padang ayam gulai</small><span class="badge b-B">Dihitung dari resep</span></div><div class="k">778<small> kkal</small></div></div>
+    <div class="slot card"><div class="pic" style="background:var(--leaf-soft)">🍌</div><div><b>Camilan sore</b><small>Saran ±200 kkal · pisang + kacang</small></div><button class="plus" aria-label="Tambah camilan">+</button></div>
+    <div class="slot card"><div class="pic" style="background:var(--grape-soft)">🍲</div><div><b>Makan malam</b><small>Saran ±500 kkal · sop ayam + nasi ½</small></div><button class="plus" aria-label="Tambah makan malam">+</button></div>
+  </div>
+
+  <div class="duo">
+    <section class="card tile">
+      <h3>💧 Minum air</h3>
+      <div class="big">1,2 <small>/ 2,5 L</small></div>
+      <div class="glasses" aria-label="5 dari 10 gelas"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i><i></i><i></i><i></i></div>
+      <button>+ 1 gelas (250 ml)</button>
+    </section>
+    <section class="card tile fast">
+      <h3>🌙 Puasa 16:8</h3>
+      <div class="big">13j 42m</div>
+      <div class="moon"><i></i></div>
+      <p>Buka jam 14.18 · fase bakar lemak</p>
+      <button>Lihat timer</button>
+    </section>
+  </div>
+
+  <h2>Isi piringmu</h2>
+  <section class="card platecard">
+    <div class="head"><div><h3>Nasi padang ayam gulai</h3><p>Geser gramnya kalau porsimu beda</p></div><div class="tot">778 kkal</div></div>
+    <div class="plate" aria-hidden="true">
+      <span style="left:30px;top:56px">🍚</span><em style="left:22px;top:100px">Nasi</em>
+      <span style="left:118px;top:38px">🍗</span><em style="left:112px;top:80px">Ayam gulai</em>
+      <span style="left:132px;top:112px">🥘</span><em style="left:126px;top:152px">Nangka</em>
+      <span style="left:72px;top:126px">🥬</span><em style="left:56px;top:166px">Daun singkong</em>
+      <span style="left:84px;top:78px;font-size:1.5rem">🌶️</span>
+    </div>
+    <div class="items">
+      <div class="it"><div class="e">🍚</div><div><b>Nasi putih</b><small>260 kkal · 2 centong</small></div><div class="step"><button aria-label="Kurangi">−</button><span>200 g</span><button aria-label="Tambah">+</button></div></div>
+      <div class="it"><div class="e">🍗</div><div><b>Ayam gulai + kuah</b><small>353 kkal · paha 1 ptg</small></div><div class="step"><button aria-label="Kurangi">−</button><span>140 g</span><button aria-label="Tambah">+</button></div></div>
+      <div class="it"><div class="e">🥘</div><div><b>Gulai nangka</b><small>75 kkal</small></div><div class="step"><button aria-label="Kurangi">−</button><span>60 g</span><button aria-label="Tambah">+</button></div></div>
+      <div class="it"><div class="e">🥬</div><div><b>Daun singkong</b><small>45 kkal</small></div><div class="step"><button aria-label="Kurangi">−</button><span>50 g</span><button aria-label="Tambah">+</button></div></div>
+      <div class="it"><div class="e">🌶️</div><div><b>Sambal ijo</b><small>45 kkal · <span class="badge b-AI">Estimasi AI</span></small></div><div class="step"><button aria-label="Kurangi">−</button><span>15 g</span><button aria-label="Tambah">+</button></div></div>
+    </div>
+    <button class="cta">Simpan ke makan siang</button>
+  </section>
+
+  <div class="tip">💡 <span>Kuah gulai 2 sendok ≈ 60 kkal. Minta "kuahnya sedikit" kalau lagi defisit.</span></div>
+</div>
+<nav>
+  <a class="on" href="#"><i>🏠</i>Beranda</a>
+  <a href="#"><i>📖</i>Catatan</a>
+  <a class="fab" href="#" aria-label="Catat makanan">+</a>
+  <a href="#"><i>🌙</i>Puasa</a>
+  <a href="#"><i>🙂</i>Profil</a>
+</nav>
+</body>
+</html>

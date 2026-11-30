@@ -183,6 +183,23 @@ const SYNONYMS: Record<string, string[]> = {
   starbak: ['starbucks'],
   sbux: ['starbucks'],
   boba: ['boba', 'bubble'],
+  cokelat: ['chocolate', 'choco', 'coklat', 'cocoa'],
+  coklat: ['cokelat', 'chocolate', 'choco', 'cocoa'],
+  choco: ['chocolate', 'cokelat', 'coklat'],
+  chocolate: ['cokelat', 'coklat', 'choco'],
+  kue: ['cake', 'kek'],
+  cake: ['kue', 'bolu'],
+  roti: ['bread', 'bun'],
+  susu: ['milk'],
+  keju: ['cheese'],
+  cheese: ['keju'],
+  teh: ['tea'],
+  jus: ['juice'],
+  krim: ['cream'],
+  fcm: ['fried chicken master'],
+  hokben: ['hoka hoka bento'],
+  naspad: ['nasi padang'],
+  martabak: ['martabak', 'terang bulan'],
 };
 
 export interface SearchIndex {

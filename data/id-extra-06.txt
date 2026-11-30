@@ -1,0 +1,84 @@
+# F2 — Cokelat: Pipiltin Cocoa & Dapur Cokelat (minuman generik ada di scripts/gen/f2-warung.mjs)
+#
+# Pipiltin Cocoa — sumber: research/pilot-padang-fcm-pipiltin.md bagian C (Tokopedia ukuran bar, productlist.id BPOM MD 022833000400415,
+# tuwaga.id, Lemon8, MLDspot, Little Steps Asia); dekomposisi bahan USDA SR Legacy (dark chocolate 60–69% / 70–85%, susu full cream).
+# keyakinan: medium (ai_decomposed) kecuali ditandai. Daftar minuman per % kakao di gerai BELUM terverifikasi lengkap (situs resmi berbasis JS).
+# Ukuran Large = asumsi wajar gerai (hot ±350 ml, iced ±550 ml) = takaran Regular × 1,4 (hot) / × 1,35 (iced).
+@ m=Pipiltin Cocoa; cat=Pipiltin Cocoa; v=merchant; b=porsi; s=snack; d=1; a=pipiltin,pipiltin cocoa,cokelat pipiltin,hot chocolate; conf=AI; ref=ai_decomposed: susu full cream + dark chocolate single origin (+ sirup), lihat research/pilot-padang-fcm-pipiltin.md
+# Susu full cream 220 ml + cokelat 60% 30 g, tanpa gula tambahan
+Hot Chocolate 60% (Regular) | 308 | 8.8 | 26 | 18.8 | 1 cup Regular (±250 ml)
+Hot Chocolate 60% (Large) | 431 | 12.3 | 36.4 | 26.3 | 1 cup Large (±350 ml)
+# Susu 220 ml + cokelat 70–74% (Aceh/Kalimantan/Ransiki) 30 g + gula/sirup 10 g
+Hot Chocolate 70-74% (Regular) | 352 | 9.3 | 34 | 20.1 | 1 cup Regular (±250 ml)
+Hot Chocolate 70-74% (Large) | 493 | 13 | 47.6 | 28.1 | 1 cup Large (±350 ml)
+# Susu 250 ml + cokelat 60% 35 g + sirup gula 15 ml; es ±30% volume
+Iced Chocolate 60% (Regular) | 394 | 10.1 | 40 | 21.7 | 1 cup Regular (±400 ml, dengan es)
+Iced Chocolate 60% (Large) | 532 | 13.6 | 54 | 29.3 | 1 cup Large (±550 ml, dengan es)
+# keyakinan: low — susu 250 ml + cokelat 72% 35 g + sirup 15 ml
+Iced Chocolate 70-74% (Regular) | 420 | 10.8 | 41 | 23.5 | 1 cup Regular (±400 ml, dengan es)
+Iced Chocolate 70-74% (Large) | 567 | 14.6 | 55.4 | 31.7 | 1 cup Large (±550 ml, dengan es)
+# Base iced 60% tanpa sirup + saus salted caramel 20 g (menu tercatat di MLDspot, Rp36 rb)
+Iced Chocolate Salted Caramel (Regular) | 441 | 10.5 | 42 | 25.7 | 1 cup Regular (±400 ml, dengan es)
+Iced Chocolate Salted Caramel (Large) | 595 | 14.2 | 56.7 | 34.7 | 1 cup Large (±550 ml, dengan es)
+# keyakinan: low — susu 250 ml + cokelat 60% 30 g + gula aren cair 20 g
+Sweet Arenga Iced Chocolate Gula Aren (Regular) | 381 | 9.8 | 42 | 19.8 | 1 cup Regular (±400 ml, dengan es)
+Sweet Arenga Iced Chocolate Gula Aren (Large) | 514 | 13.2 | 56.7 | 26.7 | 1 cup Large (±550 ml, dengan es)
+# keyakinan: low — base 60% 30 g + sirup banana bread 15 ml; resep tidak terverifikasi
+Choco Drink Banana Bread (Regular) | 395 | 10 | 44 | 20 | 1 cup Regular (±400 ml, dengan es)
+Choco Drink Banana Bread (Large) | 533 | 13.5 | 59.4 | 27 | 1 cup Large (±550 ml, dengan es)
+# Opsi susu oat (keyakinan: low): kkal ±sama, protein −6 g / +4 g karbo per 250 ml susu (oat milk ±59 kkal/100 ml)
+Hot Chocolate 60% Oat Milk (Regular) | 308 | 3.5 | 29.5 | 18.8 | 1 cup Regular (±250 ml)
+Hot Chocolate 70-74% Oat Milk (Regular) | 352 | 4 | 37.5 | 20.1 | 1 cup Regular (±250 ml)
+Iced Chocolate 60% Oat Milk (Regular) | 394 | 4.1 | 44 | 21.7 | 1 cup Regular (±400 ml, dengan es)
+Iced Chocolate 70-74% Oat Milk (Regular) | 420 | 4.8 | 45 | 23.5 | 1 cup Regular (±400 ml, dengan es)
+Iced Chocolate Salted Caramel Oat Milk (Regular) | 441 | 4.5 | 46 | 25.7 | 1 cup Regular (±400 ml, dengan es)
+Sweet Arenga Oat Milk (Regular) | 381 | 3.8 | 46 | 19.8 | 1 cup Regular (±400 ml, dengan es)
+
+@ d=0; s=snack; a=pipiltin,pipiltin cocoa,cokelat pipiltin; ref=ai_decomposed: dessert gerai Pipiltin, keyakinan low (resep tidak dipublikasikan)
+# Soft serve 110 g (USDA chocolate soft serve) + saus cokelat 15 g + brownie 15 g
+Soft Serve Chocolate (Cup) | 357 | 5.7 | 41 | 19.3 | 1 cup (±140 g)
+# Versi cup + cone 12 g
+Soft Serve Chocolate (Cone) | 407 | 6.7 | 50 | 20.1 | 1 cone (±152 g)
+# Panna cotta white chocolate 80 g + chocolate soil 25 g + mangga/markisa 20 g
+Egg No (Plated Dessert) | 356 | 4.5 | 35 | 22.5 | 1 porsi (±125 g)
+# Cake cokelat + ganache dark
+Chocolate Cake (1 slice) | 380 | 5 | 45 | 20 | 1 slice (±100 g)
+# Fudgy brownie dark chocolate
+Brownie Dark Chocolate | 260 | 3.5 | 30 | 14 | 1 pcs (±60 g)
+Double Chocolate Cookie | 195 | 2.4 | 24 | 10 | 1 pcs (±40 g)
+# keyakinan: medium — ganache dilapis cokelat
+Praline / Truffle | 65 | 0.8 | 5.5 | 4.5 | 1 pcs (±12 g)
+
+# Bar utuh 80 g (berat dari Tokopedia; komposisi USDA dark 70–85% / 60–69%). Melengkapi entri lama "1 porsi ±30 g".
+@ conf=B; ref=bar 80 g × komposisi USDA dark chocolate (70–85%: 598 kkal/100 g, 60–69%: 579 kkal/100 g, 84%: ±600 kkal, P10 K30 L48)
+Chocolate Bar Aceh 73% · 80 g | 478 | 6.2 | 36.7 | 34.1 | 1 bar (80 g)
+Chocolate Bar Ransiki 72% · 80 g | 478 | 6.2 | 36.7 | 34.1 | 1 bar (80 g)
+Chocolate Bar Bali 70% · 80 g | 478 | 6.2 | 36.7 | 34.1 | 1 bar (80 g)
+Chocolate Bar Bali 60% · 80 g | 464 | 4.9 | 41.9 | 30.6 | 1 bar (80 g)
+Chocolate Bar East Java 65% · 80 g | 464 | 4.9 | 41.9 | 30.6 | 1 bar (80 g)
+Chocolate Bar Flores 65% · 80 g | 464 | 4.9 | 41.9 | 30.6 | 1 bar (80 g)
+Chocolate Bar Aceh 84% · 80 g | 480 | 8 | 24 | 38.4 | 1 bar (80 g)
+# Cocoa nibs per 100 g; serat ±26 g sehingga Atwater +7%
+@ b=g; conf=AI; ref=cocoa nibs per 100 g, mirip USDA, serat tinggi
+Cocoa Nibs | 600 | 13 | 35 | 50 | 1 sdm (±10 g) | 10
+
+# Dapur Cokelat — ai_decomposed dari komponen kue/cokelat umum (sponge, ganache, cokelat 55%, krim); keyakinan: low.
+# Berat porsi = asumsi slice/pcs umum toko kue; belum ada label gizi resmi.
+@ m=Dapur Cokelat; cat=Dapur Cokelat; v=merchant; b=porsi; s=snack; d=0; a=dapur cokelat,dapur coklat; conf=AI; ref=ai_decomposed: sponge/brownie + ganache cokelat 55% + krim, berat porsi asumsi toko kue
+Chocolate Truffle Cake (1 slice) | 370 | 5 | 40 | 22 | 1 slice (±90 g)
+Black Forest (1 slice) | 300 | 4 | 36 | 16 | 1 slice (±100 g)
+Tiramisu Cake (1 slice) | 290 | 5 | 28 | 17.5 | 1 slice (±90 g)
+Opera Cake (1 slice) | 340 | 5 | 34 | 20.5 | 1 slice (±80 g)
+Red Velvet Cake (1 slice) | 380 | 4.5 | 46 | 20 | 1 slice (±100 g)
+Chocolate Cheesecake (1 slice) | 360 | 6 | 28 | 25 | 1 slice (±100 g)
+Fudge Brownies (1 potong) | 220 | 2.8 | 27 | 11.5 | 1 potong (±50 g)
+Chocolate Praline | 62 | 0.8 | 6 | 4 | 1 pcs (±12 g)
+Mini Chocolate Tart | 165 | 2 | 17 | 10 | 1 pcs (±35 g)
+Chocolate Dipped Strawberry | 60 | 0.7 | 7 | 3.3 | 1 pcs (±25 g)
+Chocolate Chip Cookies | 98 | 1.2 | 13 | 4.8 | 1 pcs (±20 g)
+# cokelat 55% 50 g → 546 kkal/100 g (USDA); milk chocolate 535 kkal/100 g
+Dark Chocolate Bar 55% · 50 g | 273 | 2.5 | 30.5 | 15.5 | 1 bar (50 g)
+Milk Chocolate Bar · 50 g | 268 | 3.9 | 29.7 | 14.9 | 1 bar (50 g)
+@ d=1; ref=ai_decomposed: susu full cream + cokelat 55% + gula, keyakinan low
+Hot Chocolate (Regular) | 290 | 8 | 32 | 14.5 | 1 cup (±250 ml)
+Iced Chocolate (Regular) | 350 | 9 | 42 | 16.5 | 1 cup (±400 ml, dengan es)

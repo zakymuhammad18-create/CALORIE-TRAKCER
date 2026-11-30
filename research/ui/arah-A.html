@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arah A · Ring &amp; aktivitas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0f0a1f; --card: #1b1336; --card2: #241a47; --line: rgba(255,255,255,.08);
+    --text: #f6f2ff; --muted: #a99fcb; --kcal: #ff6fa8; --p: #c084fc; --c: #5eead4; --f: #fbbf24; --water: #38bdf8;
+    --pos: #86efac; --warn: #fde68a;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(600px 400px at 90% -10%, rgba(255,111,168,.22), transparent 60%), var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 430px; margin: 0 auto; padding: 16px 16px 110px; display: flex; flex-direction: column; gap: 14px; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .top small { color: var(--muted); font-size: .78rem; }
+  .top h1 { margin: 2px 0 0; font-size: 1.3rem; font-weight: 800; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg,#ff6fa8,#c084fc); display: grid; place-items: center; font-weight: 800; }
+  .days { display: flex; justify-content: space-between; gap: 4px; }
+  .day { flex: 1; text-align: center; font-size: .7rem; color: var(--muted); }
+  .day i { display: block; width: 30px; height: 30px; margin: 4px auto 0; border-radius: 50%; border: 3px solid var(--line); font-style: normal; font-size: .72rem; line-height: 24px; color: var(--text); }
+  .day.done i { border-color: var(--kcal); }
+  .day.half i { border-color: rgba(255,111,168,.45); }
+  .day.today i { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 800; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 16px; }
+  .hero { display: grid; grid-template-columns: 168px 1fr; gap: 14px; align-items: center; }
+  .rings { position: relative; width: 168px; height: 168px; }
+  .rings svg { position: absolute; inset: 0; }
+  .rings .mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .mid b { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .mid span { font-size: .72rem; color: var(--muted); }
+  .legend { display: flex; flex-direction: column; gap: 10px; }
+  .lg { display: flex; flex-direction: column; }
+  .lg span { font-size: .72rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .lg span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .lg b { font-size: 1.02rem; }
+  .lg b small { color: var(--muted); font-weight: 500; font-size: .74rem; }
+  .eq { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .74rem; color: var(--muted); text-align: center; }
+  .eq b { display: block; color: var(--text); font-size: .95rem; }
+  .goalchip { display: inline-block; font-size: .7rem; padding: 3px 10px; border-radius: 999px; background: rgba(255,111,168,.15); color: #ffb3d1; margin-bottom: 8px; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mini h3 { margin: 0 0 4px; font-size: .8rem; color: var(--muted); font-weight: 600; }
+  .mini .big { font-size: 1.35rem; font-weight: 800; }
+  .mini .big small { font-size: .75rem; color: var(--muted); font-weight: 500; }
+  .bar { height: 8px; background: rgba(255,255,255,.07); border-radius: 99px; overflow: hidden; margin: 8px 0; }
+  .bar > i { display: block; height: 100%; border-radius: 99px; }
+  .qbtn { display: flex; gap: 6px; }
+  .qbtn button, .chip { min-height: 44px; flex: 1; border: 1px solid var(--line); background: var(--card2); color: var(--text); border-radius: 14px; font: inherit; font-weight: 700; font-size: .85rem; }
+  .phase { font-size: .72rem; color: var(--pos); }
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 2px -4px; }
+  .sec h2 { margin: 0; font-size: 1rem; }
+  .sec a { color: var(--c); font-size: .8rem; font-weight: 600; text-decoration: none; }
+  .meal { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .meal:last-child { border: 0; padding-bottom: 0; }
+  .meal .ic { width: 44px; height: 44px; border-radius: 14px; background: var(--card2); display: grid; place-items: center; font-size: 1.3rem; }
+  .meal b { font-size: .92rem; }
+  .meal small { display: block; color: var(--muted); font-size: .74rem; }
+  .meal .k { font-weight: 800; text-align: right; }
+  .meal .k small { text-align: right; }
+  .add { width: 44px; height: 44px; border-radius: 50%; border: 1px dashed var(--muted); background: none; color: var(--text); font-size: 1.3rem; }
+  .badge { display: inline-block; font-size: .64rem; padding: 2px 7px; border-radius: 99px; font-weight: 700; margin-left: 4px; vertical-align: 1px; }
+  .b-A { background: rgba(134,239,172,.15); color: #86efac; }
+  .b-B { background: rgba(94,234,212,.15); color: #5eead4; }
+  .b-AI { background: rgba(253,230,138,.15); color: #fde68a; }
+  /* piring */
+  .plate-top { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+  .plate { width: 92px; height: 92px; flex: none; }
+  .plate-top h3 { margin: 0; font-size: 1rem; }
+  .plate-top p { margin: 2px 0 0; font-size: .75rem; color: var(--muted); }
+  .plate-top .tot { font-size: 1.5rem; font-weight: 800; }
+  .comp { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .comp .sw { width: 10px; height: 34px; border-radius: 4px; }
+  .comp b { font-size: .86rem; }
+  .comp small { display: block; font-size: .7rem; color: var(--muted); }
+  .stepper { display: flex; align-items: center; gap: 4px; }
+  .stepper button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-size: .76rem; font-weight: 700; }
+  .stepper span { min-width: 46px; text-align: center; font-size: .82rem; font-weight: 700; }
+  .stepper span small { display: block; color: var(--muted); font-weight: 500; font-size: .66rem; }
+  .cta { width: 100%; min-height: 50px; border: 0; border-radius: 16px; background: linear-gradient(90deg,#ff6fa8,#ff9a6b); color: #2a0a1f; font: inherit; font-weight: 800; margin-top: 10px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; align-items: center; padding: 8px 8px 14px; background: rgba(15,10,31,.92); backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+  nav a { min-width: 56px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: .66rem; color: var(--muted); text-decoration: none; }
+  nav a.on { color: var(--text); font-weight: 700; }
+  nav a i { font-style: normal; font-size: 1.15rem; }
+  nav .fab { width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg,#ff6fa8,#c084fc); color: #fff; font-size: 1.8rem; display: grid; place-items: center; margin-top: -26px; box-shadow: 0 8px 24px rgba(255,111,168,.45); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><small>Senin, 30 Nov</small><h1>Halo, Budi</h1></div>
+    <div class="avatar">B</div>
+  </div>
+
+  <div class="days" aria-label="Riwayat 7 hari">
+    <div class="day done">Sel<i>24</i></div><div class="day done">Rab<i>25</i></div><div class="day half">Kam<i>26</i></div>
+    <div class="day done">Jum<i>27</i></div><div class="day half">Sab<i>28</i></div><div class="day done">Min<i>29</i></div>
+    <div class="day today">Sen<i>30</i></div>
+  </div>
+
+  <section class="card">
+    <span class="goalchip">Diet sedang · target 2.010 kkal</span>
+    <div class="hero">
+      <div class="rings">
+        <svg viewBox="0 0 168 168" aria-hidden="true">
+          <!-- ring kalori r=74 -->
+          <circle cx="84" cy="84" r="74" fill="none" stroke="rgba(255,111,168,.15)" stroke-width="14"/>
+          <circle cx="84" cy="84" r="74" fill="none" stroke="#ff6fa8" stroke-width="14" stroke-linecap="round" stroke-dasharray="276 465" transform="rotate(-90 84 84)"/>
+          <!-- protein r=56 -->
+          <circle cx="84" cy="84" r="57" fill="none" stroke="rgba(192,132,252,.15)" stroke-width="10"/>
+          <circle cx="84" cy="84" r="57" fill="none" stroke="#c084fc" stroke-width="10" stroke-linecap="round" stroke-dasharray="113 358" transform="rotate(-90 84 84)"/>
+          <!-- karbo r=44 -->
+          <circle cx="84" cy="84" r="44" fill="none" stroke="rgba(94,234,212,.15)" stroke-width="8"/>
+          <circle cx="84" cy="84" r="44" fill="none" stroke="#5eead4" stroke-width="8" stroke-linecap="round" stroke-dasharray="171 276" transform="rotate(-90 84 84)"/>
+        </svg>
+        <div class="mid"><b>820</b><span>kkal tersisa</span></div>
+      </div>
+      <div class="legend">
+        <div class="lg" style="--dot:var(--kcal)"><span>Kalori</span><b>1.190 <small>/ 2.010</small></b></div>
+        <div class="lg" style="--dot:var(--p)"><span>Protein</span><b>44 g <small>/ 140</small></b></div>
+        <div class="lg" style="--dot:var(--c)"><span>Karbo</span><b>140 g <small>/ 226</small></b></div>
+        <div class="lg" style="--dot:var(--f)"><span>Lemak</span><b>49 g <small>/ 67</small></b></div>
+      </div>
+    </div>
+    <div class="eq">
+      <div><b>2.010</b>Target</div><div><b>− 1.190</b>Makan</div><div><b style="color:var(--pos)">= 820</b>Sisa</div>
+    </div>
+  </section>
+
+  <div class="duo">
+    <section class="card mini">
+      <h3>💧 Air</h3>
+      <div class="big">1,2 <small>/ 2,5 L</small></div>
+      <div class="bar"><i style="width:48%;background:var(--water)"></i></div>
+      <div class="qbtn"><button>+250</button><button>+500</button></div>
+    </section>
+    <section class="card mini">
+      <h3>⏳ Puasa 16:8</h3>
+      <div class="big">13:42 <small>/ 16 j</small></div>
+      <div class="bar"><i style="width:86%;background:linear-gradient(90deg,#c084fc,#ff6fa8)"></i></div>
+      <div class="phase">Fase: pembakaran lemak · buka 14.18</div>
+    </section>
+  </div>
+
+  <div class="sec"><h2>Makanan hari ini</h2><a href="#">Ledger →</a></div>
+  <section class="card">
+    <div class="meal"><div class="ic">🌅</div><div><b>Sarapan</b><small>Nasi uduk + telur balado</small></div><div class="k">412<small>kkal</small></div></div>
+    <div class="meal"><div class="ic">☀️</div><div><b>Makan siang</b><small>Nasi padang ayam gulai <span class="badge b-B">Dihitung dari resep</span></small></div><div class="k">778<small>kkal</small></div></div>
+    <div class="meal"><div class="ic">🍵</div><div><b>Snack sore</b><small>Saran: ±200 kkal</small></div><button class="add" aria-label="Tambah snack sore">+</button></div>
+    <div class="meal"><div class="ic">🌙</div><div><b>Makan malam</b><small>Saran: ±500 kkal</small></div><button class="add" aria-label="Tambah makan malam">+</button></div>
+  </section>
+
+  <div class="sec"><h2>Isi piringmu</h2><a href="#">Nasi padang</a></div>
+  <section class="card">
+    <div class="plate-top">
+      <svg class="plate" viewBox="0 0 92 92" aria-hidden="true">
+        <circle cx="46" cy="46" r="44" fill="#2c2156"/>
+        <circle cx="46" cy="46" r="34" fill="none" stroke="#ff6fa8" stroke-width="16" stroke-dasharray="71 214"/>
+        <circle cx="46" cy="46" r="34" fill="none" stroke="#c084fc" stroke-width="16" stroke-dasharray="79 214" stroke-dashoffset="-71"/>
+        <circle cx="46" cy="46" r="34" fill="none" stroke="#fbbf24" stroke-width="16" stroke-dasharray="17 214" stroke-dashoffset="-150"/>
+        <circle cx="46" cy="46" r="34" fill="none" stroke="#5eead4" stroke-width="16" stroke-dasharray="21 214" stroke-dashoffset="-167"/>
+        <circle cx="46" cy="46" r="34" fill="none" stroke="#86efac" stroke-width="16" stroke-dasharray="12 214" stroke-dashoffset="-188"/>
+        <circle cx="46" cy="46" r="34" fill="none" stroke="#38bdf8" stroke-width="16" stroke-dasharray="14 214" stroke-dashoffset="-200"/>
+      </svg>
+      <div><h3>Nasi padang ayam gulai</h3><div class="tot">778 kkal</div><p>P 33 · K 82 · L 34 g · 6 komponen</p></div>
+    </div>
+    <div class="comp"><i class="sw" style="background:#ff6fa8"></i><div><b>Nasi putih</b><small>260 kkal · 2 centong</small></div><div class="stepper"><button>−25</button><span>200<small>g</small></span><button>+25</button></div></div>
+    <div class="comp"><i class="sw" style="background:#c084fc"></i><div><b>Ayam gulai (paha)</b><small>290 kkal <span class="badge b-B">Resep</span></small></div><div class="stepper"><button>−25</button><span>110<small>g</small></span><button>+25</button></div></div>
+    <div class="comp"><i class="sw" style="background:#fbbf24"></i><div><b>Kuah gulai</b><small>63 kkal · 2 sdm</small></div><div class="stepper"><button>−15</button><span>30<small>ml</small></span><button>+15</button></div></div>
+    <div class="comp"><i class="sw" style="background:#5eead4"></i><div><b>Gulai nangka</b><small>75 kkal</small></div><div class="stepper"><button>−20</button><span>60<small>g</small></span><button>+20</button></div></div>
+    <div class="comp"><i class="sw" style="background:#86efac"></i><div><b>Daun singkong</b><small>45 kkal</small></div><div class="stepper"><button>−20</button><span>50<small>g</small></span><button>+20</button></div></div>
+    <div class="comp"><i class="sw" style="background:#38bdf8"></i><div><b>Sambal ijo</b><small>45 kkal <span class="badge b-AI">Estimasi AI</span></small></div><div class="stepper"><button>−5</button><span>15<small>g</small></span><button>+5</button></div></div>
+    <button class="cta">Simpan ke makan siang · 778 kkal</button>
+  </section>
+</div>
+<nav>
+  <a class="on" href="#"><i>🏠</i>Beranda</a>
+  <a href="#"><i>📒</i>Ledger</a>
+  <a class="fab" href="#" aria-label="Catat makanan">+</a>
+  <a href="#"><i>⏳</i>Puasa</a>
+  <a href="#"><i>👤</i>Profil</a>
+</nav>
+</body>
+</html>

@@ -1,0 +1,31 @@
+# Koreksi nilai item lama (id TIDAK diubah). Format: id <TAB> kunci=nilai; kunci=nilai
+# Audit 2026-11-30 (research/pilot-padang-fcm-pipiltin.md)
+# Nasi Padang Ayam Gulai: makro lama karbo terlalu rendah (62 g) & lemak terlalu tinggi (46 g) utk 1 bungkus.
+# Dekomposisi: nasi 230 g (130 kkal/100 g) + ayam paha berkulit 90 g + kuah gulai 60 g + gulai nangka 60 g + daun singkong 35 g + sambal hijau 20 g + sambal merah 10 g = 505 g ≈ 704 kkal (P 32, K 78, L 29).
+npcYsmrLA	kcal=139; p=6.4; c=15.5; f=5.8; sg=505; sl=1 bungkus (±505 g: nasi, ayam gulai, kuah, nangka, daun singkong, sambal); ref=Dekomposisi TKPI/USDA: nasi 230 + ayam paha 90 + kuah gulai 60 + nangka 60 + daun singkong 35 + sambal 30
+XKxX_Cqb7	kcal=139; p=6.4; c=15.5; f=5.8; sg=505; sl=1 bungkus (±505 g: nasi, ayam gulai, kuah, nangka, daun singkong, sambal); ref=Dekomposisi TKPI/USDA: nasi 230 + ayam paha 90 + kuah gulai 60 + nangka 60 + daun singkong 35 + sambal 30
+# Pipiltin Cocoa: nilai per gram benar, tetapi label "1 porsi" menyesatkan (≈30 g, bukan bar 80 g). Slot -> snack.
+vR69hjD7D	s=snack; sl=1 porsi ±30 g (1 bar utuh 80 g ≈ 2,7 porsi)
+_SlOfVIUt	s=snack; sl=1 porsi ±30 g (1 bar utuh 80 g ≈ 2,7 porsi)
+SDO5TMhXg	s=snack; sl=1 porsi ±30 g (1 bar utuh 80 g ≈ 2,7 porsi)
+hs5w-9LgV	s=snack; sl=1 porsi ±30 g (1 bar utuh 80 g ≈ 2,7 porsi)
+K2OXFk_Pl	s=snack; sl=1 porsi ±30 g (1 bar utuh 80 g ≈ 2,7 porsi)
+OSKBS-67S	s=snack; sl=1 porsi ±30 g (1 bar utuh 80 g ≈ 2,7 porsi)
+# Aceh 84%: makro disalin dari 73%. 84% kakao: lemak lebih tinggi, karbo lebih rendah (USDA dark chocolate 70–85%, per 30 g).
+F9aEmspgh	s=snack; kcal=181; p=2.8; c=11.5; f=14; sl=1 porsi ±30 g (1 bar utuh 80 g ≈ 2,7 porsi)
+tynri6Hcy	s=snack
+2fuPEXQvI	s=snack
+# Audit DB lama 2026-11-30: item berlabel yang makronya tidak konsisten dengan kalori (Atwater >20%).
+Cpq3hGWPP	p=6.9; c=69; f=13.8; ref=koreksi audit: makro disamakan dengan energi label (sebelumnya tercatat per sajian 21 g)
+UG2RSHovt	kcal=447; p=9.4; c=63.5; f=16.5; conf=C; ref=koreksi audit: label 1 bungkus 85 g ±380 kkal, P 8, K 54, L 14
+6SmRqVbDi	c=48.5; ref=koreksi audit: karbo dilengkapi dari sisa energi (sebelumnya 9 g/100 g, tidak mungkin untuk mi)
+2Nw0t9BV7	kcal=474; ref=koreksi audit: energi disamakan dengan makro (640 kkal/100 g tidak wajar untuk mi cup)
+BvFGFhDWI	c=56.4; ref=koreksi audit: karbo dilengkapi dari sisa energi (sebelumnya 4,5 g/100 g)
+hQvuy2ygk	kcal=450; p=5; c=85; f=10; conf=C; ref=koreksi audit: nilai lama per sachet 20 g, diubah ke per 100 g
+p0LNiz3f_	c=8.8; ref=koreksi audit: karbo disamakan dengan energi
+h-A_lmBUV	c=45.8; ref=koreksi audit: karbo disamakan dengan energi label
+E2eW31jZs	c=57.3; ref=koreksi audit: karbo disamakan dengan energi label
+YZqt9hk9n	c=11.5; ref=koreksi audit: karbo disamakan dengan energi label
+hE_B1Y2af	c=26.4; ref=koreksi audit: karbo disamakan dengan energi label
+9vqdOf0Uv	c=6.6; ref=koreksi audit: karbo disamakan dengan energi
+5REVbI1OK	c=6.6; ref=koreksi audit: karbo disamakan dengan energi

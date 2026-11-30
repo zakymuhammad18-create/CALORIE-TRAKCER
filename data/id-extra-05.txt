@@ -1,0 +1,76 @@
+# F1 — Fried Chicken Master (FCM). Brand Taiwan (Super Qin Group), tidak ada label gizi resmi.
+# Sumber menu: friedchickenmaster.id/menu, IDN Times (14 Jan 2026), detikFood, Ultimagz.
+# Keyakinan: medium untuk Jimbo Original/Dada/Paha/Sayap, low untuk varian saus (ai_decomposed).
+# Dasar Jimbo: dada tanpa tulang mentah 200 g + pati pelapis 30 g + minyak terserap 22 g (±10% berat matang 215 g).
+# Riset lengkap: research/pilot-padang-fcm-pipiltin.md bagian B. Baris tanpa angka (Gowes, Gyozilla, Crisper, Party Platter, Teh) TIDAK dimasukkan.
+@ m=Fried Chicken Master; cat=Fried Chicken Master; v=merchant; b=porsi; s=utama; d=0; conf=AI; a=fcm,fried chicken master,ayam jimbo,jimbo,ayam taiwan; ref=ai_decomposed: dada 200 g + pati 30 g + minyak 22 g; varian = Jimbo + saus (research/pilot-padang-fcm-pipiltin.md)
+Jimbo Original | 545 | 45 | 28 | 27 | 1 pcs Jimbo (±215 g)
+# + bumbu/minyak mala 8 g
+Jimbo Mala | 625 | 46 | 29 | 35 | 1 pcs Jimbo (±225 g)
+# + saus mangga 20 g (karbo +10 g)
+Jimbo Thai | 585 | 45 | 38 | 27 | 1 pcs Jimbo (±240 g)
+# + sambal 25 g (minyak 4 g, gula 3 g)
+Jimbo Sambal Pedas | 600 | 46 | 31 | 31 | 1 pcs Jimbo (±240 g)
+Jimbo Sambal Terasi | 595 | 46 | 30 | 31 | 1 pcs Jimbo (±240 g)
+# + pesto 20 g (lemak +9 g)
+Jimbo Pesto | 635 | 46 | 29 | 36 | 1 pcs Jimbo (±235 g)
+# + saus keju 40 g (100 kkal)
+Jimbo Cheesy Cheese | 645 | 48 | 32 | 35 | 1 pcs Jimbo (±255 g)
+Jimbo Mala Cheese | 725 | 49 | 33 | 43 | 1 pcs Jimbo (±265 g)
+# dada + kulit mentah 180 g, pati 30 g, minyak 18 g
+Dada Love Cut | 577 | 38 | 26 | 35 | 1 potong besar (±200 g)
+Dada Love Cut Cheesy Cheese | 677 | 41 | 30 | 43 | 1 potong + saus keju (±240 g)
+# paha + kulit mentah 180 g, pati 20 g, minyak 12 g
+Paha Juicy | 576 | 30 | 17 | 42 | 1 pcs boneless (±165 g)
+Paha Juicy Cheesy Cheese | 676 | 33 | 21 | 50 | 1 pcs + saus keju (±205 g)
+# sayap mentah 50 g dimakan, pati 6 g, minyak 5 g
+Sayap | 162 | 9 | 5 | 11 | 1 pcs (±60 g)
+Sayap Sepasang | 324 | 18 | 10 | 23 | 2 pcs (±120 g)
+Drummete | 98 | 5 | 4 | 7 | 1 pcs (±37 g)
+# broiler ±1 kg, bagian dimakan 700 g mentah, pati 56 g, minyak 64 g
+Ayam Setengah (8 potong) | 1139 | 65 | 25 | 85 | 1/2 ekor (8 pcs)
+Ayam Satu (16 potong) | 2277 | 130 | 49 | 170 | 1 ekor (16 pcs)
+Nasi Putih | 195 | 4.1 | 42.3 | 0.5 | 1 porsi (±150 g)
+# Master Meals = item ayam + nasi 150 g (195 kkal; P 4,1; K 42,3; L 0,5; USDA 130 kkal/100 g) + air mineral (0 kkal)
+Master Jimbo Original (+ nasi + air) | 740 | 49.1 | 70.3 | 27.5 | 1 paket
+Master Jimbo Mala (+ nasi + air) | 820 | 50.1 | 71.3 | 35.5 | 1 paket
+Master Jimbo Thai (+ nasi + air) | 780 | 49.1 | 80.3 | 27.5 | 1 paket
+Master Jimbo Sambal Pedas (+ nasi + air) | 795 | 50.1 | 73.3 | 31.5 | 1 paket
+Master Jimbo Sambal Terasi (+ nasi + air) | 790 | 50.1 | 72.3 | 31.5 | 1 paket
+Master Jimbo Pesto (+ nasi + air) | 830 | 50.1 | 71.3 | 36.5 | 1 paket
+Master Jimbo Cheesy Cheese (+ nasi + air) | 840 | 52.1 | 74.3 | 35.5 | 1 paket
+Master Jimbo Mala Cheese (+ nasi + air) | 920 | 53.1 | 75.3 | 43.5 | 1 paket
+Master Dada Love Cut (+ nasi + air) | 772 | 42.1 | 68.3 | 35.5 | 1 paket
+Master Dada Love Cut Cheesy Cheese (+ nasi + air) | 872 | 45.1 | 72.3 | 43.5 | 1 paket
+Master Paha Juicy (+ nasi + air) | 771 | 34.1 | 59.3 | 42.5 | 1 paket
+Master Paha Juicy Cheesy Cheese (+ nasi + air) | 871 | 37.1 | 63.3 | 50.5 | 1 paket
+Master Sayap (2 sayap + nasi + air) | 519 | 22.1 | 52.3 | 23.5 | 1 paket
+# asumsi setengah Jimbo + nasi 100 g (keyakinan low)
+Little Master 1 (Jimbo kecil + nasi + minum) | 400 | 24.7 | 38.2 | 14 | 1 paket
+# Jimbowl: 60% Jimbo (±130 g) + nasi 150 g; varian = + 60% selisih saus
+Jimbowl Original | 525 | 30.6 | 59.3 | 17 | 1 bowl (±280 g)
+Jimbowl Mala | 575 | 30.6 | 62.3 | 24 | 1 bowl (±290 g)
+Jimbowl Thai | 550 | 30.6 | 64.3 | 20 | 1 bowl (±300 g)
+Jimbowl Sambal Pedas | 560 | 30.6 | 61.3 | 22 | 1 bowl (±300 g)
+Jimbowl Pesto | 580 | 30.6 | 60.3 | 24 | 1 bowl (±290 g)
+Jimbowl Cheesy Cheese | 585 | 31.6 | 63.3 | 24 | 1 bowl (±300 g)
+@ s=snack
+# USDA fast-food fries 312 kkal/100 g
+Master French Fries | 312 | 3.4 | 41 | 15 | 1 porsi (±100 g)
+Cheesy Cheese Fries | 412 | 6.4 | 45 | 23 | 1 porsi (±140 g)
+Master Happy Fries | 330 | 3.6 | 45 | 15 | 1 porsi (±105 g)
+Master Fish Cake | 200 | 10 | 18 | 10 | 1 porsi (±100 g)
+# saus cabai manis tanpa minyak: lemak memang ≈0
+Sambal Saus | 25 | 0.2 | 6 | 0 | 1 cup (±20 g)
+# timun + cuka + gula: lemak memang ≈0
+Acar Timun | 15 | 0.2 | 3.5 | 0 | 1 porsi (±30 g)
+@ d=1; s=snack
+# gula ±32 g; protein & lemak ≈0
+Kumquat Lemon | 135 | 0.2 | 34 | 0 | 1 cup (±400 ml)
+# mengacu label Milo RTD 180 ml
+Milo Kotak | 120 | 3 | 20 | 3 | 1 kotak (180 ml)
+# soda bergula 40 kkal/100 ml
+Big Cola 375 ml | 150 | 0 | 37.5 | 0 | 1 botol (375 ml)
+Big Cola 215 ml | 86 | 0 | 21.5 | 0 | 1 botol (215 ml)
+# air mineral: nol secara ilmiah
+Air Mineral | 0 | 0 | 0 | 0 | 1 botol (±600 ml)

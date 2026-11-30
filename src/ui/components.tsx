@@ -97,3 +97,52 @@ export function Toast({ text, onUndo }: { text: string | null; onUndo?: () => vo
     </div>
   );
 }
+
+/** Cincin berlapis (luar → dalam): tiap lapis value/max. Lapis yang melewati target berubah merah muda tua. */
+export function MultiRing({ rings, size = 168, children }: {
+  rings: { value: number; max: number; color: string; width: number }[]; size?: number; children?: ReactNode;
+}) {
+  const c = size / 2;
+  let r = c - (rings[0]?.width ?? 14) / 2 - 1;
+  return (
+    <div className="ring" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
+        {rings.map((x, i) => {
+          if (i > 0) r -= rings[i - 1]!.width / 2 + x.width / 2 + 2;
+          const len = 2 * Math.PI * r;
+          const pct = x.max > 0 ? Math.min(1, x.value / x.max) : 0;
+          return (
+            <g key={i}>
+              <circle cx={c} cy={c} r={r} fill="none" stroke={x.color} strokeOpacity={0.16} strokeWidth={x.width} />
+              {pct > 0 && (
+                <circle cx={c} cy={c} r={r} fill="none" stroke={x.max > 0 && x.value > x.max * 1.05 ? '#fb7185' : x.color} strokeWidth={x.width}
+                  strokeLinecap="round" strokeDasharray={`${len * pct} ${len}`} transform={`rotate(-90 ${c} ${c})`}
+                  style={{ transition: 'stroke-dasharray .6s ease' }} />
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <div className="ring-center">{children}</div>
+    </div>
+  );
+}
+
+/** Garis tren sederhana (SVG, tanpa library). */
+export function Sparkline({ points, color = '#5eead4', height = 70 }: { points: number[]; color?: string; height?: number }) {
+  if (points.length < 2) return null;
+  const W = 300;
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const span = max - min || 1;
+  const xy = points.map((v, i) => [(i / (points.length - 1)) * W, 6 + (1 - (v - min) / span) * (height - 12)] as const);
+  const d = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  const last = xy[xy.length - 1]!;
+  return (
+    <svg viewBox={`0 0 ${W} ${height}`} className="spark" preserveAspectRatio="none" aria-hidden>
+      <path d={`${d} L${W},${height} L0,${height} Z`} fill={color} fillOpacity={0.12} />
+      <path d={d} fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={last[0]} cy={last[1]} r={4} fill={color} />
+    </svg>
+  );
+}

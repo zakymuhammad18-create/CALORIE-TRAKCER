@@ -1,0 +1,111 @@
+kategori	sub_kategori	brand_atau_menu	wilayah	prioritas	perkiraan_item_baru	status_di_db	catatan
+padang	lauk	Lauk Padang lengkap (gulai tunjang/kikil/babat/paru/limpa/otak, rendang ayam/telur/paru, kalio, gulai kepala kakap, ikan bilih, belut balado, ayam goreng lengkuas, gulai itik, telur dadar padang; per potong & bagian)	Sumbar / nasional	1	220	sebagian	F1; DB cuma ±25 lauk unik (93 item, banyak duplikat per merek Sederhana/Pagi Sore); basis per 100 g + satuan potong
+padang	sayur & pelengkap	Gulai nangka, daun singkong rebus, gulai pakis, terong balado, sayur buncis, sambal ijo/lado mudo, sambal merah, kuah gulai/rendang/kalio, kerupuk jangek, peyek, emping	Sumbar / nasional	1	80	sebagian	F1; komponen wajib untuk dekomposisi nasi padang (kasus 778 kkal ayam gulai); siram kuah per sendok
+padang	paket komposisi	Nasi Padang bungkus/makan di tempat = nasi + lauk + sayur nangka + daun singkong + sambal + kuah (per lauk × porsi nasi)	nasional	1	400	sebagian	F1; dihitung via composed-foods.mjs (conf B); varian nasi biasa/nasi tambah, kuah banyak/sedikit
+padang	brand rumah makan	Sederhana, Garuda, Pagi Sore, Simpang Raya, Natrabu, Sari Ratu, Nasi Kapau, Sate Padang Ajo Ramon	nasional	1	150	sebagian	F1; Sederhana 15 item AI, Pagi Sore hanya sebagai sufiks varian; sisanya tidak ada
+warteg	add-on	Komponen warteg (orek tempe, tumis kangkung/toge, sayur asem/sop/lodeh per sendok, telur balado/dadar, kentang balado, sambal goreng ati, kerupuk, kuah)	nasional	1	150	sebagian	F1; warteg 11.444 item mayoritas variasi hitungan, tapi komponen satuan per sendok belum lengkap
+umum	add-on universal	Nasi per centong/gram (putih/uduk/kuning/merah), kerupuk (udang/putih/kulit), sambal (terasi/bawang/matah/dabu-dabu), lalapan, tahu/tempe goreng, telur, minyak tambahan, saus sachet	nasional	1	250	sebagian	F1; dipakai lintas warung untuk menyusun piring; basis per satuan rumah tangga
+fast food lokal	ayam goreng	Fried Chicken Master (FCM)	Jabodetabek, Jawa	1	40	tidak ada	F1; dicari pemilik; ayam goreng tepung ala Taiwan; cek menu GoFood/GrabFood
+fast food lokal	ayam goreng	Rocket Chicken	nasional (±1.450 gerai)	1	50	tidak ada	F1; jaringan ayam goreng lokal terbesar; paket nasi, burger, geprek
+fast food lokal	ayam goreng	Olive Fried Chicken	DIY, Jateng, Jatim	1	35	tidak ada	F1; populer di kalangan mahasiswa; porsi ayam kecil-sedang
+fast food lokal	ayam goreng	Sabana Fried Chicken	nasional	2	25	sebagian	F1; ±20 item, lengkapi paket & potongan
+fast food lokal	ayam goreng	Hisana Fried Chicken	nasional	2	25	sebagian	F1; baru 2 item
+fast food lokal	ayam goreng	Quick Chicken, Almaz Fried Chicken, Ayam Keprabon, D'Besto, Tiger Chicken	Jawa, Sumatra	2	120	tidak ada	F1; jaringan franchise menengah
+fast food global	ayam goreng	KFC Indonesia	nasional	2	40	sebagian	F1; ±88 item; lengkapi menu lokal (Super Besar, Mozza, Kombo Nasi), potongan dada/paha
+fast food global	burger	McDonald's Indonesia	nasional	2	30	sebagian	F1; ±160 item; cek PaNas, McSpicy, menu sarapan, label gizi resmi
+fast food lokal	ayam & keju	Richeese Factory	nasional	1	30	sebagian	F1; ±22 item; tambah level pedas, paket, minuman
+fast food lokal	mie	Mie Gacoan	nasional	1	25	sebagian	F1; ±22 item; tambah level, dimsum, minuman ukuran
+restoran casual	keluarga	Solaria	nasional	1	60	sebagian	F1; ±21 item, menu asli >80
+fast food lokal	ayam geprek	Geprek Bensu, Preksu, Ayam Geprek Sa'i, Geprek Juara	nasional	2	60	sebagian	F1; Bensu 10, Preksu 3; tambah level sambal & topping keju
+fast food lokal	ayam gepuk	Ayam Gepuk Pak Gembus	nasional	2	30	tidak ada	F1; porsi nasi besar + sambal bawang berminyak
+restoran casual	bakso & mie	Bakso Lapangan Tembak Senayan, Bakso Boedjangan, Mie Ayam Grobakan, Bakmi Naga	nasional	2	60	sebagian	F1; Bakmi GM sudah ±190 item
+restoran casual	bebek	Bebek Kaleyo, Bebek Goreng H. Slamet, Bebek Sinjay, Bebek Bengil	Jawa, Bali, Madura	2	50	sebagian	F1; Kaleyo 4 item
+fast food global	jepang	Yoshinoya	nasional	3	20	sebagian	F1; 10 item; ukuran reguler/large
+fast food global	ayam goreng	Texas Chicken, Popeyes Indonesia	kota besar	3	60	sebagian	F1; masing-masing 5-6 item
+fast food global	pizza	Pizza Hut Indonesia / PHD	nasional	2	40	sebagian	F1; ±23 item; per slice ukuran personal/medium
+fast food global	korea	Gildak	kota besar	3	30	tidak ada	F1; ayam korea + tteokbokki
+restoran casual	kafe	Warunk Upnormal	nasional	3	60	tidak ada	F1; indomie varian, roti bakar, kopi
+restoran casual	steak	Waroeng Steak & Shake	Jawa	3	30	sebagian	F1; sebagian di id-extra-01
+restoran casual	keluarga	Ayam Bakar Wong Solo, Ayam Penyet Ria, Mbok Berek, Bandar Djakarta, Kopi Tiam Oey, Platinum, Remboelan, Ta Wan (lengkapi), Imperial Kitchen (lengkapi)	nasional	2	400	sebagian	F1; Ta Wan & Imperial sudah ada; sisanya kosong
+kopi	kopi kekinian	Kopi Kenangan	nasional (>1.000 gerai)	1	200	sebagian	F2; ±40 item; tambah ukuran Regular/Large, hot/iced, less sugar, oat
+kopi	kopi kekinian	Kopi Janji Jiwa	nasional	1	180	sebagian	F2; ±15 item; menu + Jiwa Toast
+kopi	kopi kekinian	Fore Coffee	nasional	2	60	sebagian	F2; sudah ±190 varian; cek menu baru
+kopi	kopi minimarket	Point Coffee (Indomaret)	nasional	1	80	sebagian	F2; ±19 item
+kopi	kopi kekinian	Tomoro Coffee	nasional	1	150	tidak ada	F2; ekspansi cepat 2024-2026
+kopi	kopi kekinian	Toko Kopi Tuku	Jabodetabek	2	60	sebagian	F2; 3 item
+kopi	kopi kekinian	Kopi Soe, Kopi Nako, Kopi Lain Hati, Kopi Kulo, Kopi dari Hati	nasional	2	270	tidak ada	F2; Soe 60, Nako 60, Lain Hati 60, Kulo 50, dari Hati 40
+kopi	kopi kekinian	Flash Coffee, Zus Coffee	kota besar	3	110	tidak ada	F2; Flash 50, Zus 60
+kopi	kopi premium	Starbucks Indonesia	nasional	2	250	sebagian	F2; 33 item; ukuran Tall/Grande/Venti × susu; ada label gizi resmi
+kopi	kopi premium	Excelso	nasional	3	60	sebagian	F2; 4 item
+minuman	es krim & teh	Mixue	nasional (±2.000 gerai)	1	80	sebagian	F2; 23 item; tambah topping & ukuran
+minuman	bubble tea	Chatime	nasional	2	120	sebagian	F2; ±94 item (2 nama merchant, perlu digabung); sugar level & topping
+minuman	teh	Es Teh Indonesia	nasional	1	120	sebagian	F2; ±10 item; ukuran Indonesia/Jumbo
+minuman	teh & boba	Haus!	nasional	1	80	sebagian	F2; ±10 item
+minuman	bubble tea	Gong Cha	nasional	2	100	sebagian	F2; sebagian di id-extra-01
+minuman	bubble tea	Xing Fu Tang, Tiger Sugar, Koi The, Teguk, Xiboba, Momoyo, Gulu Gulu	kota besar	2	340	tidak ada	F2; XFT 40, Tiger 40, Koi 60, Teguk 60, Xiboba 50, Momoyo 50, Gulu 40
+minuman	teh & thai tea	Teh Poci, Es Teh Solo, Dum Dum Thai Tea	nasional	2	110	tidak ada	F2; booth kaki lima franchise
+minuman	kaki lima	Minuman kekinian generik (es kopi susu gula aren, thai tea, boba, es kelapa, jus, es teh manis) per ukuran & tingkat gula	nasional	1	400	sebagian	F2; ada di id-extra-03 tapi tanpa varian ukuran/gula
+cokelat & dessert	cokelat	Pipiltin Cocoa	Jakarta	1	60	sebagian	F2; 9 item; dicari pemilik; bar per % kakao, minuman, pastry
+cokelat & dessert	cokelat	Dapur Cokelat	Jabodetabek	2	60	tidak ada	F2; cake slice, praline, minuman
+cokelat & dessert	frozen yogurt	Sour Sally	kota besar	3	30	tidak ada	F2; ukuran cup + topping
+bakery	roti & kue	Holland Bakery	nasional	1	150	sebagian	F3; ±12-17 item AI; menu >200 (roti manis, Kadet, cake slice, bolu, kue kering)
+bakery	roti & kue	Monami Bakery	Jabodetabek	1	80	sebagian	F3; 10 item
+bakery	roti	BreadTalk	nasional	1	120	tidak ada	F3; Flosss, roti manis, toast
+bakery	roti	Roti'O	nasional	2	15	sebagian	F3; 1 item
+bakery	roti	Majestyk Bakery	Jabodetabek	2	60	tidak ada	F3
+bakery	roti & kue	Tous Les Jours	kota besar	2	80	sebagian	F3; 4 item
+bakery	roti	Roti Boy	kota besar	3	20	tidak ada	F3
+bakery	donat	Dunkin' Indonesia	nasional	2	60	sebagian	F3; ±10 item (2 ejaan merchant, perlu digabung)
+bakery	donat	J.CO Donuts & Coffee	nasional	2	40	sebagian	F3; ±60 item
+bakery	donat	Krispy Kreme	kota besar	3	40	tidak ada	F3
+bakery	kue	Harvest Cakes, Kartika Sari (Bandung)	Jabodetabek, Jabar	3	90	tidak ada	F3; Harvest 40, Kartika Sari 50
+bakery	oleh-oleh	Bakpia Pathok 25, Lapis Legit, Lapis Surabaya, Brownies Amanda, Bolu Meranti, Bika Ambon Zulaikha, Pia Legong, Bolu Kukus Ketan Hitam	nasional	2	200	tidak ada	F3; per potong/pcs
+bakery	roti bakar	Roti Bakar Eddy, roti bakar & pisang bakar kaki lima per topping	nasional	3	30	tidak ada	F3
+kue subuh	jajan pasar	Kue basah: lemper, risoles, pastel, lapis, kue lumpur, nagasari, kue mangkok, onde-onde, dadar gulung, klepon, getuk, serabi, putu ayu, bolu kukus, sus, sosis solo, arem-arem, talam, apem, cucur, kue ku, bugis, wajik, lupis, cenil, pukis, bika ambon (mini/reguler)	nasional	1	500	sebagian	F3; id-extra-03 punya kategori jajan pasar tapi terbatas; satuan pcs
+kue	kue kering	Nastar, kastengel, putri salju, lidah kucing, semprit, kue bawang	nasional	2	80	tidak ada	F3; per keping
+martabak	manis & telur	Martabak Pecenongan, Orins, Martabak Bangka kaki lima per topping (cokelat, keju, kacang, ketan, red velvet) & ukuran	nasional	1	200	sebagian	F3; Pecenongan 9, Orins 8; per potong
+bakery	roti generik	Roti tawar/roti manis toko roti lokal (roti sobek, roti abon, roti pisang cokelat, roti srikaya)	nasional	2	150	sebagian	F3
+bakery	cake generik	Black forest, tiramisu, cheesecake, bolu pandan, brownies, lapis surabaya per slice	nasional	2	120	sebagian	F3
+masakan daerah	Aceh	Mie Aceh (rebus/goreng/tumis × daging/udang/kepiting), kuah beulangong, ayam tangkap, sie reuboh, roti cane, kopi sanger, timphan, martabak Aceh	Aceh	2	200	sebagian	F4
+masakan daerah	Sumut/Batak	Soto Medan, lontong Medan, mie gomak, arsik, naniura, saksang (non-halal), kwetiau Medan, mie balap, nasi goreng Medan, bika ambon, durian pancake	Sumatra Utara	2	250	sebagian	F4; tandai item non-halal di alias
+masakan daerah	Minang non-Padang	Sate Padang, soto Padang, lontong pical, katupek gulai, bubur kampiun, nasi kapau, kerupuk kuah, es tebak, lamang tapai	Sumatra Barat	1	150	sebagian	F4
+masakan daerah	Riau/Kepri/Jambi/Bengkulu	Gulai ikan patin, mie lendir, otak-otak, luti gendang, tempoyak, pendap, gulai asam pedas	Riau, Kepri, Jambi, Bengkulu	3	150	tidak ada	F4
+masakan daerah	Palembang/Babel/Lampung	Pempek (kapal selam/lenjer/adaan/kulit/keriting + cuko), tekwan, model, laksan, celimpungan, mie celor, pindang patin, martabak HAR, mie Bangka, lempah kuning, seruit	Sumsel, Babel, Lampung	1	300	sebagian	F4; pempek per pcs + cuko per sendok
+masakan daerah	Betawi	Soto Betawi, kerak telor, gabus pucung, nasi uduk, nasi ulam, laksa Betawi, asinan, semur jengkol, ketoprak, gado-gado, bir pletok, roti buaya, dodol	DKI Jakarta	1	200	sebagian	F4
+masakan daerah	Sunda/Jabar	Nasi timbel, pepes, karedok, lotek, batagor, siomay, seblak (level & topping), cilok, cireng, cimol, surabi, mie kocok, empal gentong, nasi jamblang, tahu Sumedang, colenak, bandros, combro, misro, baso aci, cuanki	Jawa Barat, Banten	1	350	sebagian	F4
+masakan daerah	Jateng & DIY	Gudeg (kering/basah, komplit), nasi liwet Solo, angkringan (sego kucing, sate usus/telur puyuh/kerang), soto Kudus/Semarang, tengkleng, selat Solo, timlo, garang asem, bakmi Jawa, lumpia Semarang, tahu gimbal, nasi gandul, mangut lele, brongkos, oseng mercon, tiwul, wedang ronde	Jateng, DIY	1	400	sebagian	F4
+masakan daerah	Jatim	Rawon, soto Lamongan, rujak cingur, lontong balap, tahu tek, tahu campur, pecel Madiun, nasi krawu, sego sambel, lontong kupang, penyetan, bakso Malang & cwie mie, tahu walik, sate klopo	Jawa Timur	1	400	sebagian	F4
+masakan daerah	Madura	Sate Madura (ayam/kambing per tusuk + lontong + bumbu kacang), soto Madura, bebek songkem, nasi serpang, kaldu kokot, campur lorjuk, bebek goreng Madura	Madura / nasional	1	120	sebagian	F4
+masakan daerah	Bali	Ayam betutu, sate lilit, lawar, nasi campur Bali, nasi jinggo, tipat cantok, sambal matah, rujak kuah pindang, babi guling (non-halal), jaje Bali, pie susu	Bali	2	200	sebagian	F4
+masakan daerah	NTB	Ayam taliwang, plecing kangkung, sate rembiga, beberuk, nasi balap puyung, sate bulayak, singang	Lombok, Sumbawa	2	120	tidak ada	F4
+masakan daerah	NTT	Se'i sapi/babi, jagung bose, kolo, catemak, ikan kuah asam	NTT	3	80	tidak ada	F4
+masakan daerah	Kalimantan	Soto Banjar, nasi kuning Banjar, ketupat Kandangan, lontong orari, gangan, iwak pakasam, kue bingka, amparan tatak, bubur pedas Sambas, chai kue, choipan, juhu umbut	Kalimantan	2	250	tidak ada	F4
+masakan daerah	Manado/Sulut	Tinutuan, ayam rica-rica, cakalang fufu, woku, dabu-dabu, perkedel nike, klapertaart, panada, mie cakalang	Sulawesi Utara	2	150	sebagian	F4
+masakan daerah	Makassar/Sulsel	Coto Makassar, konro (bakar/kuah), pallubasa, sop saudara, mie titi, pisang epe, es pisang ijo, jalangkote, barongko, kapurung, nasu palekko	Sulawesi Selatan	1	200	sebagian	F4
+masakan daerah	Sulteng/Sultra/Gorontalo	Kaledo, binte biluhuta, ilabulo, sinonggi, kasoami	Sulawesi Tengah/Tenggara, Gorontalo	3	100	tidak ada	F4
+masakan daerah	Maluku/Malut	Papeda + ikan kuah kuning, colo-colo, nasi lapola, ikan asar, kohu-kohu, gohu ikan, sagu lempeng	Maluku, Maluku Utara	3	100	tidak ada	F4; papeda basis per 100 g + porsi mangkuk
+masakan daerah	Papua	Papeda, ikan bakar Manokwari, udang selingkuh, keladi/ubi bakar, sagu bakar, sagu sep, sate ulat sagu	Papua	3	80	tidak ada	F4
+masakan peranakan	Chinese-Indonesian	Bakmi, cap cay, fuyunghai, kwetiau siram, nasi campur Hainan, bakpao, lumpia, nasi ayam Hainan, sapo tahu	nasional	2	300	sebagian	F4
+kaki lima	gorengan	Bakwan, tahu isi, tempe mendoan, pisang goreng, ubi, cireng, risol per ukuran (kecil/besar)	nasional	1	80	sebagian	F4; minyak terserap 8-15%
+kaki lima	sate & bakaran	Sate ayam per tusuk, sate usus/ati/kulit, sosis bakar, telur gulung, sate taichan	nasional	1	100	sebagian	F4
+kaki lima	nasi goreng & mie	Nasi goreng/mie goreng/kwetiau/magelangan × topping (telur, ayam, seafood, sosis, babat)	nasional	1	200	sebagian	F4; id-extra-02 ±50 item
+kaki lima	bakso & mie ayam	Bakso urat/beranak/mercon/telur, mie ayam ceker/pangsit/jamur	nasional	1	150	sebagian	F4
+kaki lima	soto & sop	Soto ayam/daging, sop iga, sop kaki, tongseng, gule kambing	nasional	2	80	sebagian	F4
+kaki lima	ayam geprek warung	Geprek warung per level sambal + keju + nasi	nasional	1	100	sebagian	F4
+kaki lima	pecel lele tenda	Pecel lele/ayam/bebek Lamongan + lalapan + sambal + nasi	nasional	1	120	sebagian	F4
+kaki lima	sarapan	Nasi uduk/kuning, bubur ayam (komplit/topping), lontong sayur, ketupat sayur, nasi kuning per topping	nasional	1	100	sebagian	F4
+kaki lima	roti & camilan	Roti bakar, pisang bakar, kue pukis, kue cubit, terang bulan mini per topping	nasional	2	80	sebagian	F4
+kaki lima	es & minuman tradisional	Es campur, es buah, es doger, es cendol/dawet, es oyen, es teler, es kelapa muda	nasional	2	100	sebagian	F4
+minimarket	siap saji	Indomaret & Alfamart private label + siap saji (onigiri, roti, bento, sosis, nasi kepal)	nasional	1	300	sebagian	F5; kategori Minimarket siap saji ada tapi kecil
+minimarket	siap saji	Lawson	kota besar	2	150	tidak ada	F5; oden, onigiri, bento
+minimarket	siap saji	FamilyMart	kota besar	2	150	tidak ada	F5; onigiri, ayam, soft serve
+minimarket	siap saji	Circle K	kota besar	3	60	tidak ada	F5
+kemasan	camilan	Snack Mayora, Indofood, Wings, Orang Tua, GarudaFood (keripik, kacang, wafer stick)	nasional	2	800	sebagian	F5; utamakan label BPOM/OFF (conf A)
+kemasan	minuman	Teh, kopi RTD, susu UHT, yoghurt, isotonik, jus, soda (per kemasan ml)	nasional	1	700	sebagian	F5; label resmi
+kemasan	biskuit & wafer	Roma, Khong Guan, Biskuat, Tango, Nissin, Oreo, Good Time, varian rasa	nasional	2	400	sebagian	F5
+kemasan	mi instan	Indomie, Mie Sedaap, Sarimi, Pop Mie, Lemonilo varian rasa tambahan & regional	nasional	1	150	sebagian	F5
+kemasan	frozen food	Fiesta, So Good, Champ, Belfoods, Kanzler, Sunny Gold, Bernardi, Cedea, Minaku	nasional	2	300	sebagian	F5
+kemasan	cokelat & permen	SilverQueen, Delfi, Cadbury, Beng-Beng, Chunky Bar, Kopiko, permen	nasional	3	150	sebagian	F5
+kemasan	susu & sereal	Susu bubuk/kental manis/sereal/oat (Dancow, Bear Brand, Frisian Flag, Quaker, Energen)	nasional	2	150	sebagian	F5
+kemasan	es krim	Walls, Aice, Campina, Glico per stik/cup	nasional	2	200	sebagian	F5
+kemasan	bumbu & saus	Kecap, saus sambal, SKM sachet, santan instan, minyak goreng per sdm	nasional	2	150	sebagian	F5

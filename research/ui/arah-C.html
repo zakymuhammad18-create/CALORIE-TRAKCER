@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arah C · Data padat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0d0b14; --card: #16131f; --card2: #1f1a2c; --line: #2a2438; --text: #eeeaf6; --muted: #948ca8;
+    --acc: #b794f6; --kcal: #f472b6; --p: #a78bfa; --c: #34d399; --f: #fbbf24; --water: #60a5fa; --pos: #4ade80; --neg: #fb7185;
+    font-family: 'Inter', system-ui, sans-serif; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; font-size: 14px; }
+  .num, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 430px; margin: 0 auto; padding: 12px 12px 96px; display: flex; flex-direction: column; gap: 10px; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 0; }
+  .top b { font-size: 1.05rem; font-weight: 800; }
+  .top b span { color: var(--acc); }
+  .datepick { display: flex; align-items: center; gap: 2px; }
+  .datepick button { width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 1rem; }
+  .datepick span { font-size: .82rem; font-weight: 600; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .lbl { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  .budget-head { display: flex; justify-content: space-between; align-items: flex-end; }
+  .budget-head .big { font-size: 2rem; font-weight: 700; line-height: 1; }
+  .budget-head .big small { font-size: .8rem; color: var(--muted); font-family: 'Inter'; }
+  .budget-head .r { text-align: right; font-size: .76rem; color: var(--muted); line-height: 1.5; }
+  .budget-head .r b { color: var(--text); }
+  .stack { display: flex; height: 12px; border-radius: 4px; overflow: hidden; margin: 10px 0 6px; background: var(--card2); }
+  .stack i { display: block; height: 100%; }
+  .stackleg { display: flex; gap: 10px; font-size: .68rem; color: var(--muted); flex-wrap: wrap; }
+  .stackleg span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--d); margin-right: 4px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .8rem; }
+  th { text-align: right; font-weight: 600; color: var(--muted); font-size: .66rem; text-transform: uppercase; letter-spacing: .06em; padding: 4px 0; }
+  th:first-child, td:first-child { text-align: left; }
+  td { text-align: right; padding: 6px 0; border-top: 1px solid var(--line); }
+  td .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  .pct { display: inline-block; min-width: 38px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpi .v { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+  .kpi .v small { font-size: .7rem; color: var(--muted); }
+  .kpi .s { font-size: .68rem; color: var(--muted); margin-top: 2px; }
+  .kpi .s.pos { color: var(--pos); }
+  .mbar { height: 4px; border-radius: 2px; background: var(--card2); margin-top: 6px; overflow: hidden; }
+  .mbar i { display: block; height: 100%; }
+  .trend-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .trend-head .v { font-size: .78rem; color: var(--muted); }
+  .trend-head .v b { color: var(--pos); }
+  svg.chart { width: 100%; height: 96px; display: block; margin-top: 6px; }
+  .xl { display: flex; justify-content: space-between; font-size: .62rem; color: var(--muted); margin-top: 2px; }
+  .seg { display: flex; background: var(--card2); border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button { min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .72rem; font-weight: 600; border-radius: 8px; }
+  .seg button.on { background: var(--line); color: var(--text); }
+  .log td { vertical-align: top; }
+  .log td small { display: block; color: var(--muted); font-size: .68rem; }
+  .badge { display: inline-block; font-size: .6rem; padding: 1px 6px; border-radius: 4px; font-weight: 700; margin-top: 2px; font-family: 'Inter'; }
+  .b-A { background: rgba(74,222,128,.14); color: #4ade80; }
+  .b-B { background: rgba(96,165,250,.14); color: #93c5fd; }
+  .b-AI { background: rgba(251,191,36,.14); color: #fbbf24; }
+  .slotrow td { color: var(--muted); font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; padding-top: 10px; }
+  .addrow { color: var(--acc); font-weight: 600; font-size: .78rem; }
+  .comp { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+  .comp b { font-weight: 600; font-size: .84rem; }
+  .comp small { display: block; font-size: .68rem; color: var(--muted); }
+  .chips { display: flex; gap: 4px; }
+  .chips button { min-width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-family: 'JetBrains Mono', monospace; font-size: .72rem; font-weight: 700; padding: 0 6px; }
+  .chips .val { min-width: 54px; display: grid; place-content: center; text-align: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: .8rem; }
+  .chips .val small { font-size: .62rem; color: var(--muted); }
+  .platebar { display: flex; height: 8px; border-radius: 3px; overflow: hidden; margin: 8px 0 4px; }
+  .platebar i { display: block; height: 100%; }
+  .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .foot .num { font-size: .8rem; color: var(--muted); }
+  .foot button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--acc); color: #1a1030; font: inherit; font-weight: 700; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .duo .row { display: flex; gap: 4px; margin-top: 8px; }
+  .duo .row button { flex: 1; min-height: 44px; border: 1px solid var(--line); background: var(--card2); color: var(--text); border-radius: 10px; font-family: 'JetBrains Mono'; font-size: .74rem; font-weight: 700; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: space-around; background: rgba(13,11,20,.95); border-top: 1px solid var(--line); padding: 4px 4px 10px; }
+  nav a { flex: 1; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: .64rem; font-weight: 600; color: var(--muted); text-decoration: none; gap: 2px; }
+  nav a i { font-style: normal; font-size: 1.05rem; }
+  nav a.on { color: var(--acc); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <b>takaran<span>.</span></b>
+    <div class="datepick"><button aria-label="Hari sebelumnya">‹</button><span>Sen, 30 Nov</span><button aria-label="Hari berikutnya">›</button></div>
+  </div>
+
+  <section class="card">
+    <div class="budget-head">
+      <div><div class="lbl">Sisa anggaran</div><div class="big num">820 <small>kkal</small></div></div>
+      <div class="r">Target <b class="num">2.010</b> (diet sedang)<br>TDEE <b class="num">2.560</b> · defisit <b class="num">550</b></div>
+    </div>
+    <div class="stack" aria-label="Komposisi kalori terpakai">
+      <i style="width:8.8%;background:var(--p)"></i><i style="width:27.9%;background:var(--c)"></i><i style="width:22.0%;background:var(--f)"></i>
+    </div>
+    <div class="stackleg"><span style="--d:var(--p)">Protein 15%</span><span style="--d:var(--c)">Karbo 47%</span><span style="--d:var(--f)">Lemak 37%</span><span style="--d:var(--card2)">Sisa 41%</span></div>
+    <table>
+      <thead><tr><th>Makro</th><th>Masuk</th><th>Target</th><th>Sisa</th><th>%</th></tr></thead>
+      <tbody class="num">
+        <tr><td><i class="dot" style="background:var(--p)"></i>Protein</td><td>44</td><td>140</td><td>96</td><td><span class="pct">31%</span></td></tr>
+        <tr><td><i class="dot" style="background:var(--c)"></i>Karbo</td><td>140</td><td>226</td><td>86</td><td><span class="pct">62%</span></td></tr>
+        <tr><td><i class="dot" style="background:var(--f)"></i>Lemak</td><td>49</td><td>67</td><td>18</td><td><span class="pct" style="color:var(--f)">73%</span></td></tr>
+        <tr><td><i class="dot" style="background:var(--muted)"></i>Serat</td><td>11</td><td>30</td><td>19</td><td><span class="pct">37%</span></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <div class="trend-head"><div class="lbl">Berat · tren 30 hari</div><div class="seg"><button>7H</button><button class="on">30H</button><button>90H</button></div></div>
+    <div class="trend-head" style="margin-top:6px"><div class="num" style="font-size:1.3rem;font-weight:700">78,0 <small style="font-size:.7rem;color:var(--muted)">kg</small></div><div class="v"><b class="num">−1,6 kg</b> · ±0,4 kg/minggu</div></div>
+    <svg class="chart" viewBox="0 0 360 96" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="0" y1="24" x2="360" y2="24" stroke="#2a2438" stroke-dasharray="3 4"/>
+      <line x1="0" y1="60" x2="360" y2="60" stroke="#2a2438" stroke-dasharray="3 4"/>
+      <g fill="#948ca8" opacity=".55">
+        <circle cx="6" cy="18" r="2.2"/><circle cx="30" cy="26" r="2.2"/><circle cx="54" cy="16" r="2.2"/><circle cx="78" cy="30" r="2.2"/><circle cx="102" cy="28" r="2.2"/>
+        <circle cx="126" cy="40" r="2.2"/><circle cx="150" cy="34" r="2.2"/><circle cx="174" cy="46" r="2.2"/><circle cx="198" cy="42" r="2.2"/><circle cx="222" cy="56" r="2.2"/>
+        <circle cx="246" cy="50" r="2.2"/><circle cx="270" cy="62" r="2.2"/><circle cx="294" cy="58" r="2.2"/><circle cx="318" cy="70" r="2.2"/><circle cx="342" cy="66" r="2.2"/>
+      </g>
+      <path d="M6 20 C 80 26, 140 36, 200 46 S 300 64, 354 70" fill="none" stroke="#b794f6" stroke-width="2.5"/>
+    </svg>
+    <div class="xl"><span>1 Nov</span><span>15 Nov</span><span>30 Nov</span></div>
+  </section>
+
+  <div class="grid3">
+    <section class="card kpi"><div class="lbl">Rata² 7H</div><div class="v num">1.940</div><div class="s pos">−70 vs target</div></section>
+    <section class="card kpi"><div class="lbl">Air</div><div class="v num">1,2<small>/2,5 L</small></div><div class="mbar"><i style="width:48%;background:var(--water)"></i></div></section>
+    <section class="card kpi"><div class="lbl">Puasa 16:8</div><div class="v num">13:42</div><div class="mbar"><i style="width:86%;background:var(--acc)"></i></div><div class="s">buka 14.18</div></section>
+  </div>
+
+  <div class="duo">
+    <section class="card"><div class="lbl">Tambah air</div><div class="row"><button>+250</button><button>+500</button></div></section>
+    <section class="card"><div class="lbl">Puasa · fase</div><div style="margin-top:8px;font-size:.8rem;font-weight:600">Bakar lemak<br><span style="color:var(--muted);font-size:.7rem">12–18 j · tetap minum air</span></div></section>
+  </div>
+
+  <section class="card">
+    <div class="trend-head"><div class="lbl">Log hari ini</div><span class="num" style="font-size:.72rem;color:var(--muted)">2 entri · 1.190 kkal</span></div>
+    <table class="log">
+      <thead><tr><th>Item</th><th>kkal</th><th>P</th><th>K</th><th>L</th></tr></thead>
+      <tbody class="num">
+        <tr class="slotrow"><td colspan="5">Sarapan · 412</td></tr>
+        <tr><td style="font-family:Inter">Nasi uduk + telur balado<small>1 porsi (±250 g)</small><span class="badge b-B">Dihitung dari resep</span></td><td>412</td><td>11</td><td>58</td><td>15</td></tr>
+        <tr class="slotrow"><td colspan="5">Makan siang · 778</td></tr>
+        <tr><td style="font-family:Inter">Nasi padang ayam gulai<small>6 komponen · 465 g</small><span class="badge b-B">Dihitung dari resep</span></td><td>778</td><td>33</td><td>82</td><td>34</td></tr>
+        <tr class="slotrow"><td colspan="5">Snack sore · anggaran ±200</td></tr>
+        <tr><td colspan="5" class="addrow" style="font-family:Inter">+ Tambah makanan</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <div class="trend-head"><div class="lbl">Isi piringmu · nasi padang</div><span class="num" style="font-size:.9rem;font-weight:700">778 kkal</span></div>
+    <div class="platebar" aria-hidden="true">
+      <i style="width:33.4%;background:#a78bfa"></i><i style="width:37.3%;background:#f472b6"></i><i style="width:8.1%;background:#fbbf24"></i><i style="width:9.6%;background:#34d399"></i><i style="width:5.8%;background:#4ade80"></i><i style="width:5.8%;background:#60a5fa"></i>
+    </div>
+    <div class="comp"><div><b>Nasi putih</b><small class="num">260 kkal · P5 K57 L1</small></div><div class="chips"><button>−25</button><span class="val">200<small>g</small></span><button>+25</button></div></div>
+    <div class="comp"><div><b>Ayam gulai (paha)</b><small class="num">290 kkal · P24 K3 L20</small></div><div class="chips"><button>−25</button><span class="val">110<small>g</small></span><button>+25</button></div></div>
+    <div class="comp"><div><b>Kuah gulai</b><small class="num">63 kkal · P1 K2 L5</small></div><div class="chips"><button>−15</button><span class="val">30<small>ml</small></span><button>+15</button></div></div>
+    <div class="comp"><div><b>Gulai nangka</b><small class="num">75 kkal · P1 K9 L4</small></div><div class="chips"><button>−20</button><span class="val">60<small>g</small></span><button>+20</button></div></div>
+    <div class="comp"><div><b>Daun singkong</b><small class="num">45 kkal · P2 K5 L2</small></div><div class="chips"><button>−20</button><span class="val">50<small>g</small></span><button>+20</button></div></div>
+    <div class="comp"><div><b>Sambal ijo</b> <span class="badge b-AI">Estimasi AI</span><small class="num">45 kkal · P0 K6 L2</small></div><div class="chips"><button>−5</button><span class="val">15<small>g</small></span><button>+5</button></div></div>
+    <div class="foot"><span class="num">Atwater ✓ 4·33+4·82+9·34 = 766</span><button>Simpan</button></div>
+  </section>
+</div>
+<nav>
+  <a class="on" href="#"><i>▦</i>Ringkas</a>
+  <a href="#"><i>☰</i>Log</a>
+  <a href="#"><i>＋</i>Catat</a>
+  <a href="#"><i>◷</i>Puasa</a>
+  <a href="#"><i>↗</i>Tren</a>
+  <a href="#"><i>⚙</i>Profil</a>
+</nav>
+</body>
+</html>

@@ -45,7 +45,8 @@ export function loadExtraFoods(dir = 'data') {
         cat: ctx.cat,
         b: basis,
         kcal: nums[0], p: nums[1], c: nums[2], f: nums[3],
-        conf: 'AI',
+        // conf=A (label resmi) / B (dihitung dari resep jelas) / AI (bawaan, dapat buffer)
+        conf: ['A', 'B', 'AI'].includes(ctx.conf) ? ctx.conf : 'AI',
         v: ctx.v,
         s: ctx.s ? ctx.s.split(',').map((x) => x.trim()).filter(Boolean) : [],
         d: drink ? 1 : 0,
@@ -53,6 +54,7 @@ export function loadExtraFoods(dir = 'data') {
         rec: 0,
         src: 'extra',
       };
+      if (ctx.ref) item.ref = ctx.ref;
       if (basis === 'porsi') item.sl = sl || '1 porsi';
       else {
         item.sg = Number(sg) || (drink ? 250 : 100);

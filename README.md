@@ -18,7 +18,7 @@ Penerus [NOURISH](https://github.com/zakymuhammad18-create/NOURISH) dengan mekan
 - **Rekomendasi**: sisa kalori dibagi ke waktu makan yang belum lewat; porsi diskalakan agar pas;
   skor memperhitungkan tujuan (protein padat saat diet), profil pekerjaan (kantoran, lapangan, pelajar, guru, bos),
   kualitas data, dan menu yang baru dimakan. Mode “Masak” menyusun piring dari makanan inti. Berganti tiap jam.
-- **Database: 33.400+ makanan & minuman, semuanya punya kalori, protein, karbo, dan lemak.**
+- **Database: 46.400+ makanan & minuman, semuanya punya kalori, protein, karbo, dan lemak.**
   Katalog NOURISH, 1.100+ menu Indonesia tambahan (chain kopi & restoran, kaki lima, minuman, minimarket),
   12.400+ variasi menu sehari-hari yang dihitung per komponen (lauk × cara masak × nasi, sayur, mi, nasi goreng,
   piring warteg, kopi/teh/boba per tingkat gula, jus, roti, sereal), 5.900+ bahan USDA, 7.100+ bahan BLS Jerman,

@@ -20,6 +20,7 @@ import { loadExtraFoods } from './extra-foods.mjs';
 import { loadUsdaFoods } from './usda-foods.mjs';
 import { composedFoods } from './composed-foods.mjs';
 import { loadBlsFoods, loadIfctFoods } from './open-datasets.mjs';
+import { loadCorrections, loadGeneratedFoods } from './sources-extra.mjs';
 
 const input = process.argv[2] ?? 'data/nourish-v26-export.json';
 const rows = JSON.parse(readFileSync(input, 'utf8'));
@@ -347,7 +348,21 @@ for (const x of [...loadBlsFoods(), ...loadIfctFoods()]) {
   openAdded += 1;
 }
 
+let generatedAdded = 0;
+for (const x of await loadGeneratedFoods()) {
+  delete x._file;
+  if (have.has(keyOf(x)) || out.some((y) => y.id === x.id)) continue;
+  have.add(keyOf(x));
+  out.push(x);
+  generatedAdded += 1;
+}
+for (const [id, patch] of loadCorrections()) {
+  const x = out.find((y) => y.id === id);
+  if (x) Object.assign(x, patch);
+}
+
 const stats = {
+  generated: generatedAdded,
   total: out.length,
   withNutrition: out.filter((x) => x.kcal !== null).length,
   estimatedBySimilarity: estimated,

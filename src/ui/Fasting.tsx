@@ -147,21 +147,34 @@ export function FastingPage({ api }: { api: AppApi }) {
   );
 }
 
-/** Kartu ringkas di Beranda. */
+/** Kartu ringkas di Beranda (berdampingan dengan kartu Air). */
 export function FastingMini({ api }: { api: AppApi }) {
   const now = useNow(30_000);
   const s = fastingOf(api.profile.fasting);
-  if (!s.enabled) return null;
   const st = fastStatus(s, now);
+  const pattern = `${s.fastHours}:${s.eatMinutes >= 60 ? +(s.eatMinutes / 60).toFixed(1) : `${s.eatMinutes}m`}`;
+  const target = s.current?.targetHours ?? s.fastHours;
   return (
-    <button className="fast-mini" onClick={() => api.go('puasa')}>
-      <span>⏳</span>
+    <button className="card mini mini-btn" onClick={() => api.go('puasa')} aria-label="Buka halaman puasa">
+      <h3>⏳ Puasa {s.enabled ? pattern : ''}</h3>
       {st.phase === 'puasa' ? (
-        <span><b>Puasa {fmtDur(st.elapsedMs)}</b> {st.targetReached ? '· target tercapai, boleh buka puasa' : `· sisa ${fmtDur(st.remainingMs)}`}</span>
+        <>
+          <div className="big">{fmtDur(st.elapsedMs)} <small>/ {target} j</small></div>
+          <div className="bar"><div style={{ width: `${st.progress * 100}%`, background: 'linear-gradient(90deg,#c084fc,#ff6fa8)' }} /></div>
+          <p className="phase">{st.targetReached ? 'Target tercapai, boleh buka' : `Sisa ${fmtDur(st.remainingMs)}`}</p>
+        </>
       ) : st.phase === 'makan' ? (
-        <span><b>Jendela makan</b> · sisa {fmtDur(st.remainingMs)}</span>
+        <>
+          <div className="big">{fmtDur(st.remainingMs)}</div>
+          <div className="bar"><div style={{ width: `${(1 - st.progress) * 100}%`, background: '#fbbf24' }} /></div>
+          <p className="phase warn">Jendela makan</p>
+        </>
       ) : (
-        <span><b>Pola {s.fastHours}:{s.eatMinutes >= 60 ? +(s.eatMinutes / 60).toFixed(1) : `${s.eatMinutes}m`}</b> · ketuk untuk mulai puasa</span>
+        <>
+          <div className="big">{s.enabled ? 'Siap' : 'Mati'}</div>
+          <div className="bar"><div style={{ width: 0 }} /></div>
+          <p className="phase muted">Ketuk untuk {s.enabled ? 'mulai puasa' : 'atur puasa'}</p>
+        </>
       )}
     </button>
   );

@@ -53,6 +53,14 @@ Tipe `Food` (lihat `src/lib/foods.ts`): `kcal/p/c/f` per 100 g/ml (`b: 'g'|'ml'`
 `conf` = tingkat sumber; `src` = asal; `sg/sl` porsi acuan; `u` satuan rumah tangga; `a` alias pencarian.
 Item `conf: 'AI'` otomatis diberi **buffer** di `nutrientsFor()` (+25% bila <300 kkal, +75..100 kkal bila ≥300).
 
+Tambahan tanpa rebuild penuh (selama file ekspor NOURISH tidak ada):
+- `scripts/gen/*.mjs` — generator dekomposisi komponen (pustaka bahan `scripts/gen/lib.mjs`), id stabil berawalan `g`.
+- `data/corrections.tsv` — koreksi nilai item lama per id (id tidak berubah).
+- `node scripts/check-gen.mjs <file>` — cek satu generator/file id-extra tanpa menulis apa pun.
+- `node scripts/patch-foods.mjs` — tambahkan/perbarui semua sumber di atas ke `public/foods.json` (idempoten, item lama tak dihapus).
+- `node scripts/audit-foods.mjs [--all] [--strict]` — audit Atwater, nol palsu, batas fisik, duplikat → `research/audit-*.csv`.
+- `src/lib/plates.ts` — template "Isi piringmu" (nasi Padang, warteg, soto, bakso, dll.) untuk memecah satu piring per komponen.
+
 Perintah: `npm test` (Vitest), `npm run typecheck`, `npm run build`, `npm run foods`.
 
 ---

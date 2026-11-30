@@ -4,7 +4,7 @@ import { type CommunitySource, listCommunityFoods, shareFood } from '../data/com
 import { LocalStore } from '../data/local-store';
 import { alreadyMigrated, localData, type LocalData, markMigrated, migrateToCloud } from '../data/migrate';
 import { supabase } from '../data/supabase';
-import type { LogEntry, Store, WaterEntry, WeightEntry } from '../data/types';
+import type { LogEntry, MealSlot, Store, WaterEntry, WeightEntry } from '../data/types';
 import { addDays, todayStr, uid } from '../lib/date';
 import { buildIndex, type Food, loadFoods, normalize } from '../lib/foods';
 import { computePlan, type Profile } from '../lib/metabolic';
@@ -29,6 +29,15 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'air', label: 'Hidrasi', icon: '💧' },
   { id: 'puasa', label: 'Puasa IF', icon: '⏳' },
   { id: 'profil', label: 'Profil & Target', icon: '🎯' },
+];
+
+/** Navigasi bawah di HP: 5 item, Catat jadi tombol + di tengah. Hidrasi & Rekomendasi dibuka dari Beranda. */
+const MOBILE_TABS: { id: Tab; label: string; icon: string; fab?: boolean }[] = [
+  { id: 'beranda', label: 'Beranda', icon: '🏠' },
+  { id: 'harian', label: 'Ledger', icon: '📒' },
+  { id: 'catat', label: 'Catat makanan', icon: '+', fab: true },
+  { id: 'puasa', label: 'Puasa', icon: '⏳' },
+  { id: 'profil', label: 'Profil', icon: '👤' },
 ];
 
 export interface AppApi {
@@ -57,6 +66,10 @@ export interface AppApi {
   canShare: boolean;
   toggleFavorite: (id: string) => Promise<void>;
   go: (t: Tab) => void;
+  /** Buka Catat dengan waktu makan terpilih (tombol + di kartu waktu makan). */
+  logFor: (slot: MealSlot) => void;
+  /** Waktu makan pilihan terakhir dari tombol +, dipakai form catat. */
+  slotHint: MealSlot | null;
   notify: (text: string, undo?: () => void) => void;
   signOut: () => Promise<void>;
 }
@@ -116,7 +129,13 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
   const [custom, setCustom] = useState<Food[]>([]);
   const [community, setCommunity] = useState<Food[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('beranda');
+  const [tab, setTabRaw] = useState<Tab>('beranda');
+  const [slotHint, setSlotHint] = useState<MealSlot | null>(null);
+  const setTab = useCallback((t: Tab) => {
+    setTabRaw(t);
+    if (t !== 'catat') setSlotHint(null);
+    window.scrollTo?.({ top: 0 });
+  }, []);
   const [date, setDate] = useState(todayStr());
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [water, setWater] = useState<WaterEntry[]>([]);
@@ -249,6 +268,8 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
       setFavorites(s);
     },
     go: setTab,
+    logFor: (slot) => { setTab('catat'); setSlotHint(slot); },
+    slotHint,
     notify,
     signOut,
   };
@@ -270,6 +291,9 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
       </aside>
       <main className="content">
         {migrateBanner}
+        {(tab === 'air' || tab === 'rekomendasi') && (
+          <button className="back-link" onClick={() => setTab('beranda')}>‹ Beranda</button>
+        )}
         {tab === 'beranda' && <Home api={api} />}
         {tab === 'catat' && <LogFood api={api} />}
         {tab === 'harian' && <Diary api={api} />}
@@ -279,10 +303,14 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
         {tab === 'profil' && <ProfilePage api={api} />}
       </main>
       <nav className="bottom-nav">
-        {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
+        {MOBILE_TABS.map((t) => t.fab ? (
+          <button key={t.id} className={`fab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)} aria-label={t.label}>
+            <span>+</span>
+          </button>
+        ) : (
+          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} aria-label={t.label} aria-current={tab === t.id ? 'page' : undefined}>
             <span>{t.icon}</span>
-            <small>{t.label.split(' ')[0]}</small>
+            <small>{t.label}</small>
           </button>
         ))}
       </nav>

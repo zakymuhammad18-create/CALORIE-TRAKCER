@@ -60,7 +60,7 @@ export function Diary({ api }: { api: AppApi }) {
         return (
           <Card key={s.id} title={s.label} action={<span className="muted">{Math.round(k)} kkal</span>}>
             {items.length === 0 ? (
-              <button className="link" onClick={() => api.go('catat')}>+ Catat {s.label.toLowerCase()}</button>
+              <button className="link" onClick={() => api.logFor(s.id)}>+ Catat {s.label.toLowerCase()}</button>
             ) : (
               <ul className="ledger-list">
                 {items.map((e) => (
@@ -68,7 +68,7 @@ export function Diary({ api }: { api: AppApi }) {
                     <div className="food-main">
                       <b>{e.name}</b>
                       <small className="muted">
-                        {[e.merchant, e.portionLabel, ...Object.entries(e.extras).map(([id, q]) => `+${fmt(q)} ${EXTRAS.find((x) => x.id === id)?.unit ?? ''} ${EXTRAS.find((x) => x.id === id)?.label.toLowerCase() ?? id}`)].filter(Boolean).join(' · ')}
+                        {[e.merchant, e.portionLabel, ...Object.entries(e.extras).filter(([id]) => !id.startsWith('pl.')).map(([id, q]) => `+${fmt(q)} ${EXTRAS.find((x) => x.id === id)?.unit ?? ''} ${EXTRAS.find((x) => x.id === id)?.label.toLowerCase() ?? id}`)].filter(Boolean).join(' · ')}
                       </small>
                       <small className="muted">P {fmt(e.p)} · K {fmt(e.c)} · L {fmt(e.f)} g <ConfBadge conf={e.conf} /></small>
                     </div>

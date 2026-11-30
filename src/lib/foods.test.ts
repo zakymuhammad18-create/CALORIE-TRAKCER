@@ -54,4 +54,15 @@ describe('foods', () => {
     expect(ai?.p).toBeCloseTo(24, 5);
     expect(nutrientsFor({ b: 'porsi', kcal: 400, p: 20, c: 40, f: 15, conf: 'A' }, 1)?.kcal).toBe(400);
   });
+
+  it('pencarian brand & sebutan lokal (cokelat pipiltin, fcm)', () => {
+    expect(search(idx, 'cokelat pipiltin', 5).some((f) => f.m === 'Pipiltin Cocoa')).toBe(true);
+    expect(search(idx, 'fcm', 5).some((f) => f.m === 'Fried Chicken Master')).toBe(true);
+  });
+
+  it('nasi padang ayam gulai terkoreksi (±704 kkal per bungkus)', () => {
+    const x = foods.find((f) => f.id === 'npcYsmrLA')!;
+    expect(nutrientsFor(x, x.sg!)!.kcal).toBeGreaterThan(680);
+    expect(nutrientsFor(x, x.sg!)!.kcal).toBeLessThan(730);
+  });
 });

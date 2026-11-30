@@ -5,6 +5,10 @@ import {
   addN, type Basis, EXTRAS, extraNutrients, type Food, fmt, nutrientsFor, portionOptions, search, VENUE_LABEL, ZERO,
 } from '../lib/foods';
 import { lookupBarcode, searchOff } from '../lib/off';
+import {
+  componentNutrients, defaultGrams, gramsFromExtras, gramsToExtras, matchPlate, PLATE_ADDONS, PLATE_KEY,
+  type PlateComponent, type PlateTemplate, plateLabel, plateTotal,
+} from '../lib/plates';
 import { AiPanel } from './AiLog';
 import type { AppApi } from './App';
 import { ConfBadge, Sheet } from './components';
@@ -53,7 +57,8 @@ export function LogFood({ api }: { api: AppApi }) {
     <div className="page">
       <header className="page-head">
         <h1>Catat makanan & minuman</h1>
-        <p className="muted">Cari dari 33.000+ makanan kaki lima, warteg, restoran, merchant mall, dan produk kemasan.</p>
+        {api.slotHint && <p className="goalchip">Untuk {MEAL_SLOTS.find((s) => s.id === api.slotHint)?.label.toLowerCase()}</p>}
+        <p className="muted">Cari dari 46.000+ makanan kaki lima, warteg, restoran, merchant mall, dan produk kemasan.</p>
       </header>
 
       <div className="search-bar">
@@ -144,24 +149,32 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
   const [optId, setOptId] = useState<string>(entry ? 'custom' : opts[0]!.id);
   const [count, setCount] = useState(entry ? 1 : 1);
   const [custom, setCustom] = useState<string>(entry ? String(entry.amount) : String(opts[0]!.amount));
-  const [extras, setExtras] = useState<Record<string, number>>(entry?.extras ?? {});
-  const [slot, setSlot] = useState<MealSlot>(entry?.slot ?? slotForHour(new Date().getHours()));
+  const [extras, setExtras] = useState<Record<string, number>>(
+    Object.fromEntries(Object.entries(entry?.extras ?? {}).filter(([k]) => !k.startsWith(PLATE_KEY))),
+  );
+  const [slot, setSlot] = useState<MealSlot>(entry?.slot ?? api.slotHint ?? slotForHour(new Date().getHours()));
+  // "Isi piringmu": menu campur diurai per komponen. Catatan lama tanpa isi piring tetap memakai angka database.
+  const tpl = useMemo(() => matchPlate(food), [food]);
+  const savedGrams = entry ? gramsFromExtras(entry.extras) : null;
+  const [plateOn, setPlateOn] = useState<boolean>(!!tpl && (!entry || !!savedGrams));
+  const [grams, setGrams] = useState<Record<string, number>>(() => savedGrams ?? (tpl ? defaultGrams(tpl) : {}));
   const [date, setDate] = useState(entry?.date ?? api.date);
   const [manual, setManual] = useState({ kcal: '', p: '', c: '', f: '' });
   const [showExtras, setShowExtras] = useState(Object.keys(entry?.extras ?? {}).length > 0);
   const [busy, setBusy] = useState(false);
 
-  const needsManual = food.kcal === null;
+  const usePlate = !!tpl && plateOn;
+  const needsManual = food.kcal === null && !usePlate;
   const opt = opts.find((o) => o.id === optId);
   const amount = optId === 'custom' ? Number(custom.replace(',', '.')) : (opt?.amount ?? 0) * count;
   const effFood: Food = needsManual
     ? { ...food, b: 'porsi', kcal: Number(manual.kcal) || null, p: Number(manual.p) || 0, c: Number(manual.c) || 0, f: Number(manual.f) || 0 }
     : food;
   const effAmount = needsManual ? count : amount;
-  const main = nutrientsFor(effFood, effAmount);
+  const main = usePlate ? plateTotal(tpl!, grams) : nutrientsFor(effFood, effAmount);
   const extraTotal = Object.entries(extras).reduce((t, [id, qty]) => addN(t, extraNutrients(id, qty)), ZERO);
   const total = main ? addN(main, extraTotal) : null;
-  const portionLabel = needsManual
+  const portionLabel = usePlate ? plateLabel(tpl!, grams) : needsManual
     ? `${count} porsi (diisi manual)`
     : optId === 'custom' ? `${fmt(amount)} ${food.b === 'porsi' ? 'porsi' : food.b}` : `${count > 1 ? `${count} × ` : ''}${opt?.label ?? ''}`;
 
@@ -180,15 +193,15 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
         foodId: food.id,
         name: food.n,
         merchant: food.m,
-        amount: effAmount,
-        basis: effFood.b,
+        amount: usePlate ? 1 : effAmount,
+        basis: usePlate ? 'porsi' : effFood.b,
         portionLabel,
-        extras: Object.fromEntries(Object.entries(extras).filter(([, v]) => v > 0)),
+        extras: { ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v > 0)), ...(usePlate ? gramsToExtras(grams) : {}) },
         kcal: Math.round(total.kcal * 10) / 10,
         p: Math.round(total.p * 10) / 10,
         c: Math.round(total.c * 10) / 10,
         f: Math.round(total.f * 10) / 10,
-        conf: needsManual ? 'U' : food.conf,
+        conf: usePlate ? 'B' : needsManual ? 'U' : food.conf,
         isDrink: food.d === 1,
         createdAt: entry?.createdAt ?? new Date().toISOString(),
       };
@@ -213,7 +226,14 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
         <button className="icon-btn star" onClick={() => api.toggleFavorite(food.id)} aria-label="Favorit">{api.favorites.has(food.id) ? '★' : '☆'}</button>
       </div>
 
-      {needsManual ? (
+      {tpl && !plateOn && (
+        <button className="btn soft block" onClick={() => setPlateOn(true)}>🍽️ Urai isi piring ({tpl.name.toLowerCase()})</button>
+      )}
+
+      {usePlate ? (
+        <PlateCard tpl={tpl!} grams={grams} setGrams={setGrams} dbKcal={food.kcal !== null ? nutrientsFor(food, food.b === 'porsi' ? 1 : (food.sg ?? 100))?.kcal ?? null : null}
+          onOff={() => setPlateOn(false)} />
+      ) : needsManual ? (
         <div className="manual">
           <p className="warn small">Gizi makanan ini belum tersedia. Isi dari label kemasan atau info gerai (per 1 porsi):</p>
           <div className="grid4">
@@ -379,5 +399,99 @@ function BarcodeSheet({ open, onClose, onFound }: { open: boolean; onClose: () =
       </form>
       {msg && <p className="muted small">{msg}</p>}
     </Sheet>
+  );
+}
+
+const PLATE_COLORS = ['#ff6fa8', '#c084fc', '#fbbf24', '#5eead4', '#86efac', '#38bdf8', '#fb923c', '#f472b6', '#a3e635', '#93c5fd'];
+
+/** Kartu "Isi piringmu": komponen per gram, toggle komponen opsional, add-on universal. */
+function PlateCard({ tpl, grams, setGrams, dbKcal, onOff }: {
+  tpl: PlateTemplate; grams: Record<string, number>; setGrams: (g: Record<string, number>) => void; dbKcal: number | null; onOff: () => void;
+}) {
+  const total = plateTotal(tpl, grams);
+  const addonsIn = PLATE_ADDONS.filter((a) => a.id in grams);
+  const rows: { c: PlateComponent; addon: boolean }[] = [...tpl.components.map((c) => ({ c, addon: false })), ...addonsIn.map((c) => ({ c, addon: true }))];
+  const color = (i: number) => PLATE_COLORS[i % PLATE_COLORS.length]!;
+  const active = rows.filter(({ c }) => (grams[c.id] ?? 0) > 0);
+  const set = (id: string, g: number | null) => {
+    const next = { ...grams };
+    if (g === null) delete next[id]; else next[id] = g;
+    setGrams(next);
+  };
+  const clamp = (c: PlateComponent, g: number) => Math.min(c.gMax, Math.max(c.gMin, Math.round(g * 10) / 10));
+
+  // donat piring: proporsi kalori per komponen
+  const R = 34;
+  const L = 2 * Math.PI * R;
+  let off = 0;
+
+  return (
+    <section className="plate-card" aria-label="Isi piringmu">
+      <div className="plate-top">
+        <svg className="plate" viewBox="0 0 92 92" aria-hidden>
+          <circle cx="46" cy="46" r="44" fill="#2c2156" />
+          {rows.map(({ c }, i) => {
+            const k = componentNutrients(c, grams[c.id] ?? 0).kcal;
+            if (!(k > 0) || !(total.kcal > 0)) return null;
+            const len = (k / total.kcal) * L;
+            const el = <circle key={c.id} cx="46" cy="46" r={R} fill="none" stroke={color(i)} strokeWidth="16"
+              strokeDasharray={`${len} ${L}`} strokeDashoffset={-off} transform="rotate(-90 46 46)" />;
+            off += len;
+            return el;
+          })}
+        </svg>
+        <div className="plate-info">
+          <h3>Isi piringmu</h3>
+          <div className="tot">{Math.round(total.kcal).toLocaleString('id-ID')} kkal</div>
+          <p>P {fmt(total.p, 0)} · K {fmt(total.c, 0)} · L {fmt(total.f, 0)} g · {active.length} komponen</p>
+          <span className="badge badge-B">Dihitung per komponen</span>
+        </div>
+      </div>
+
+      {rows.map(({ c, addon }, i) => {
+        const canToggle = !!c.optional || addon;
+        const on = canToggle ? c.id in grams : true;
+        const g = grams[c.id] ?? (canToggle ? c.gDefault : 0);
+        const k = componentNutrients(c, on ? g : c.gDefault).kcal;
+        return (
+          <div key={c.id} className={`comp ${on ? '' : 'off'}`}>
+            {canToggle ? (
+              <button className="comp-toggle" onClick={() => set(c.id, on ? null : c.gDefault)} aria-pressed={on}
+                aria-label={on ? `Hapus ${c.label}` : `Tambah ${c.label}`} style={{ ['--sw' as string]: color(i) }}>
+                {on ? '✓' : '+'}
+              </button>
+            ) : <i className="sw" style={{ background: color(i) }} aria-hidden />}
+            <div className="comp-main">
+              <b>{c.label}</b>
+              <small>{Math.round(k)} kkal{on ? '' : ' · mati'}{c.hint && on ? ` · ${c.hint}` : ''}</small>
+            </div>
+            {on && (
+              <div className="gstep">
+                <button onClick={() => set(c.id, clamp(c, g - c.step))} disabled={g <= c.gMin} aria-label={`Kurangi ${c.label} ${c.step} gram`}>−</button>
+                <label className="gval">
+                  <input type="number" inputMode="decimal" min={c.gMin} max={c.gMax} value={g}
+                    onChange={(e) => { const v = Number(e.target.value.replace(',', '.')); if (Number.isFinite(v)) set(c.id, Math.min(c.gMax, Math.max(0, v))); }}
+                    aria-label={`${c.label} (gram)`} />
+                  <small>g</small>
+                </label>
+                <button onClick={() => set(c.id, clamp(c, g + c.step))} disabled={g >= c.gMax} aria-label={`Tambah ${c.label} ${c.step} gram`}>+</button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      <div className="field-label">Tambah lauk / add-on</div>
+      <div className="chips">
+        {PLATE_ADDONS.filter((a) => !(a.id in grams)).map((a) => (
+          <button key={a.id} onClick={() => set(a.id, a.gDefault)}>+ {a.label} <small className="muted">{Math.round(componentNutrients(a, a.gDefault).kcal)}</small></button>
+        ))}
+      </div>
+      {tpl.note && <p className="muted tiny">{tpl.note}</p>}
+      <p className="muted tiny">
+        Gizi bahan: USDA FoodData Central & TKPI. {dbKcal !== null && <>Angka database menu ini {Math.round(dbKcal)} kkal. </>}
+        <button className="link tiny" onClick={onOff}>Pakai angka database saja</button>
+      </p>
+    </section>
   );
 }
