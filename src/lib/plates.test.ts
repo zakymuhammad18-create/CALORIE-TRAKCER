@@ -35,7 +35,8 @@ describe('matchPlate', () => {
     expect(matchPlate(food('Indomie goreng rasa soto'))).toBeNull();
     expect(matchPlate(food('Bumbu nasi goreng instan'))).toBeNull();
     expect(matchPlate(food('Keripik bakso'))).toBeNull();
-    expect(matchPlate(food('Pecel lele'))).toBeNull();
+    expect(matchPlate(food('Sate telur puyuh'))).toBeNull();
+    expect(matchPlate(food('Lalapan'))).toBeNull();
     expect(matchPlate(food('Nasi putih'))).toBeNull();
   });
 });

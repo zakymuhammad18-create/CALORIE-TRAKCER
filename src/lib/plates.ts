@@ -90,6 +90,46 @@ export const PER100 = {
   dagingSapi: N(250, 26, 0, 16), // daging sapi rebus (USDA brisket simmered ±250)
   kentang: N(80, 1.8, 17, 0.5), // kentang rebus + tomat
   emping: N(480, 11, 66, 19), // emping melinjo goreng
+  // --- tambahan template (USDA/TKPI, dibulatkan) ---
+  bubur: N(65, 1.3, 13.5, 0.6), // bubur nasi gurih (nasi:air ±1:4 + sedikit minyak)
+  cakwe: N(410, 8, 48, 20.5), // cakwe goreng
+  kedelaiGoreng: N(470, 38, 20, 26.5), // kacang kedelai goreng
+  kecap: N(260, 3, 62, 0), // kecap manis
+  kuahKuning: N(60, 1.5, 4, 4.2), // kuah kuning bubur/kari encer
+  sateJeroan: N(220, 18, 8, 13), // sate usus/ati-ampela bumbu kecap
+  telurPuyuh: N(158, 13, 0.4, 11), // USDA telur puyuh rebus
+  sayurLabuSantan: N(60, 1.5, 4, 4.4), // sayur labu siam/nangka santan encer
+  opor: N(190, 18, 3, 12), // opor ayam (padatan + sedikit kuah)
+  nasiKuning: N(170, 3, 29, 4.5), // nasi kunyit santan
+  telurDadar: N(185, 13, 1.5, 14), // telur dadar iris
+  abon: N(420, 22, 40, 19), // abon sapi
+  ayamSisit: N(200, 26, 2, 10), // ayam betutu/sisit bumbu
+  sateLilit: N(230, 16, 6, 15.5), // sate lilit ikan/ayam + kelapa
+  lawar: N(120, 5, 6, 8.5), // lawar sayur + kelapa (versi halal)
+  kacangGoreng: N(585, 26, 16, 49), // kacang tanah goreng
+  sambalMatah: N(150, 1, 5, 14), // bawang merah + cabai + minyak kelapa
+  lele: N(240, 17, 8, 16), // lele goreng (USDA catfish breaded fried ±229)
+  ayamGorengTepung: N(270, 22, 12, 15), // ayam goreng tepung (geprek)
+  bebekGoreng: N(300, 20, 4, 23), // bebek goreng berkulit
+  lalapan: N(20, 1.5, 3.5, 0.2), // kol, timun, kemangi, selada
+  sambalTerasi: N(150, 2, 10, 11.5), // sambal terasi goreng
+  sambalBawang: N(200, 2, 8, 18), // sambal bawang (geprek), banyak minyak
+  mozarella: N(300, 22, 2.2, 22.4), // USDA mozzarella
+  sateAyam: N(220, 25, 6, 10.5), // sate ayam bakar bumbu kecap
+  sateKambing: N(230, 25, 4, 12.7), // sate kambing bakar
+  sateSapi: N(240, 26, 6, 12.5), // sate sapi/maranggi
+  kerupukBasah: N(180, 1, 30, 6.2), // kerupuk direbus (seblak)
+  kuahSeblak: N(35, 0.5, 2, 2.8), // kuah kencur pedas
+  minyakCabai: N(700, 1, 10, 72), // minyak cabai/bawang (level)
+  sosis: N(220, 12, 6, 16.5), // sosis ayam
+  ceker: N(215, 19, 0.2, 15), // ceker ayam rebus/bumbu
+  kuahRawon: N(40, 2, 2, 2.7), // kuah kluwek
+  telurAsin: N(185, 13, 1, 14), // USDA telur bebek asin ±185
+  gudeg: N(150, 1.5, 25, 5), // gudeg nangka muda manis
+  krecek: N(170, 6, 6, 13.5), // sambal goreng krecek
+  areh: N(220, 2, 6, 21), // areh/santan kental
+  kuahCoto: N(60, 2.5, 3, 4.3), // kuah coto (kacang + kaldu)
+  ketupat: N(118, 2, 26, 0.3), // ketupat
 } satisfies Record<string, Nutrients>;
 
 const C = (
@@ -140,11 +180,186 @@ function padang(l: Lauk): PlateTemplate {
   };
 }
 
+
+// ---------- Menu ber-add-on lain (prinsip sama dengan nasi padang) ----------
+interface Varian { id: string; label: string; short: string; per100: Nutrients; g: number; re?: RegExp }
+function laukVariant(food: string, list: Varian[]): Varian {
+  return list.find((v) => v.re?.test(food)) ?? list[list.length - 1]!;
+}
+const PENYET_LAUK: Varian[] = [
+  { id: 'lele', label: 'Lele goreng', short: 'lele', per100: PER100.lele, g: 120, re: /\blele\b/ },
+  { id: 'bebek', label: 'Bebek goreng', short: 'bebek', per100: PER100.bebekGoreng, g: 130, re: /\bbebek\b/ },
+  { id: 'nila', label: 'Ikan goreng', short: 'ikan', per100: PER100.ikan, g: 130, re: /\b(nila|gurame|gurami|ikan|mujair)\b/ },
+  { id: 'tempe', label: 'Tempe/tahu goreng', short: 'tempe/tahu', per100: PER100.tempeGoreng, g: 80, re: /\b(tempe|tahu)\b/ },
+  { id: 'ayam', label: 'Ayam goreng', short: 'ayam', per100: PER100.ayamGoreng, g: 110 },
+];
+const SATE_DAGING: Varian[] = [
+  { id: 'kambing', label: 'Sate kambing', short: 'sate kambing', per100: PER100.sateKambing, g: 100, re: /\b(kambing|domba)\b/ },
+  { id: 'sapi', label: 'Sate sapi', short: 'sate sapi', per100: PER100.sateSapi, g: 100, re: /\b(sapi|maranggi|daging)\b/ },
+  { id: 'jeroan', label: 'Sate usus/ati', short: 'sate jeroan', per100: PER100.sateJeroan, g: 80, re: /\b(usus|ati|ampela|kulit|jeroan)\b/ },
+  { id: 'ayam', label: 'Sate ayam', short: 'sate ayam', per100: PER100.sateAyam, g: 100 },
+];
+
+function penyet(food: string): PlateTemplate {
+  const l = laukVariant(food, PENYET_LAUK);
+  return {
+    id: 'penyet', name: `Pecel ${l.short} / penyet`, match: [],
+    components: [
+      nasiPutih(200),
+      C('lauk', l.label, l.per100, l.g, { short: l.short, step: 10, gMax: 300 }),
+      C('sambal', 'Sambal terasi', PER100.sambalTerasi, 25, { short: 'sambal', optional: true, step: 5, gMax: 80 }),
+      C('lalapan', 'Lalapan', PER100.lalapan, 30, { short: 'lalapan', optional: true, step: 10, gMax: 120 }),
+      C('tempe', 'Tempe goreng', PER100.tempeGoreng, 30, { short: 'tempe', optional: true, defaultOff: l.id === 'tempe', step: 10, gMax: 120 }),
+      C('tahu', 'Tahu goreng', PER100.tahuGoreng, 40, { short: 'tahu', optional: true, defaultOff: true, step: 10, gMax: 120 }),
+    ],
+  };
+}
+function sate(food: string): PlateTemplate {
+  const d = laukVariant(food, SATE_DAGING);
+  const taichan = /\btaichan\b/.test(food);
+  return {
+    id: 'sate', name: `${d.label} (10 tusuk)`, match: [],
+    note: '10 tusuk ±100 g daging matang. Ubah gram sesuai jumlah tusuk (1 tusuk ±10 g).',
+    components: [
+      C('sate', d.label, d.per100, d.g, { short: d.short, step: 10, gMax: 400, hint: '1 tusuk ±10 g' }),
+      taichan
+        ? C('sambal', 'Sambal taichan', PER100.sambalTerasi, 25, { short: 'sambal', optional: true, step: 5, gMax: 80 })
+        : C('bumbu', 'Bumbu kacang/kecap', PER100.bumbuKacang, 40, { short: 'bumbu', optional: true, step: 10, gMax: 120 }),
+      C('kecap', 'Kecap + bawang', PER100.kecap, 10, { short: 'kecap', optional: true, defaultOff: taichan, step: 5, gMax: 40 }),
+      C('lontong', 'Lontong', PER100.lontong, 150, { short: 'lontong', optional: true, step: 25, gMax: 400 }),
+      C('nasi', 'Nasi putih', PER100.nasi, 200, { short: 'nasi', optional: true, defaultOff: true, step: 25, gMax: 500 }),
+    ],
+  };
+}
+
+const MORE_PLATES: PlateTemplate[] = [
+  {
+    id: 'nasi-campur-bali', name: 'Nasi campur Bali',
+    match: [/\b(nasi campur bali|nasi bali|nasi jinggo|nasi ayam bali|nasi betutu)\b/],
+    components: [
+      nasiPutih(200),
+      C('ayam', 'Ayam betutu/sisit', PER100.ayamSisit, 60, { short: 'ayam', step: 10, gMax: 200 }),
+      C('sate-lilit', 'Sate lilit', PER100.sateLilit, 40, { short: 'sate lilit', optional: true, step: 20, gMax: 120, hint: '1 tusuk ±20 g' }),
+      C('lawar', 'Lawar sayur', PER100.lawar, 50, { short: 'lawar', optional: true, step: 10, gMax: 150 }),
+      C('kacang', 'Kacang goreng', PER100.kacangGoreng, 15, { short: 'kacang', optional: true, step: 5, gMax: 50 }),
+      C('telur', 'Telur pindang/balado', PER100.telurBalado, 50, { short: 'telur', optional: true, defaultOff: true, step: 25, gMax: 120 }),
+      C('sambal', 'Sambal matah', PER100.sambalMatah, 15, { short: 'sambal matah', optional: true, step: 5, gMax: 60 }),
+    ],
+  },
+  {
+    id: 'nasi-kuning', name: 'Nasi kuning komplit',
+    match: [/\b(nasi kuning|tumpeng)\b/],
+    components: [
+      C('nasi', 'Nasi kuning', PER100.nasiKuning, 200, { short: 'nasi kuning', step: 25, gMax: 500 }),
+      C('lauk', 'Ayam goreng', PER100.ayamGoreng, 70, { short: 'ayam', optional: true, step: 10, gMax: 200 }),
+      C('telur', 'Telur dadar iris', PER100.telurDadar, 30, { short: 'telur', optional: true, step: 10, gMax: 100 }),
+      C('orek', 'Orek tempe', PER100.orekTempe, 30, { short: 'orek', optional: true, step: 10, gMax: 120 }),
+      C('bihun', 'Bihun/mie goreng', PER100.mieGoreng, 40, { short: 'bihun', optional: true, defaultOff: true, step: 10, gMax: 150 }),
+      C('abon', 'Abon', PER100.abon, 10, { short: 'abon', optional: true, defaultOff: true, step: 5, gMax: 40 }),
+      C('perkedel', 'Perkedel', PER100.perkedel, 50, { short: 'perkedel', optional: true, defaultOff: true, step: 25, gMax: 150 }),
+      sambal(10),
+      kerupukOpt(),
+    ],
+  },
+  {
+    id: 'bubur-ayam', name: 'Bubur ayam',
+    match: [/\bbubur ayam\b/, /\bbubur (cianjur|sukabumi|jakarta|bandung)\b/],
+    components: [
+      C('bubur', 'Bubur nasi', PER100.bubur, 300, { short: 'bubur', step: 50, gMax: 600, hint: '1 mangkuk ±300 g' }),
+      C('ayam', 'Ayam suwir', PER100.ayamSuwir, 40, { short: 'ayam', step: 10, gMax: 150 }),
+      C('kuah', 'Kuah kuning', PER100.kuahKuning, 50, { short: 'kuah', optional: true, step: 25, gMax: 200 }),
+      C('cakwe', 'Cakwe', PER100.cakwe, 15, { short: 'cakwe', optional: true, step: 5, gMax: 80 }),
+      C('kedelai', 'Kacang kedelai goreng', PER100.kedelaiGoreng, 10, { short: 'kedelai', optional: true, step: 5, gMax: 40 }),
+      C('kecap', 'Kecap manis', PER100.kecap, 10, { short: 'kecap', optional: true, step: 5, gMax: 40, hint: '1 sdm ±18 g' }),
+      C('sate', 'Sate usus/ati', PER100.sateJeroan, 30, { short: 'sate', optional: true, defaultOff: true, step: 15, gMax: 120, hint: '1 tusuk ±15 g' }),
+      C('puyuh', 'Telur puyuh', PER100.telurPuyuh, 30, { short: 'telur puyuh', optional: true, defaultOff: true, step: 10, gMax: 100, hint: '3 butir ±30 g' }),
+      C('bawang', 'Bawang goreng', PER100.bawangGoreng, 3, { short: 'bawang goreng', optional: true, step: 1, gMax: 15 }),
+      kerupukOpt(true),
+    ],
+  },
+  {
+    id: 'lontong-sayur', name: 'Lontong sayur / ketupat sayur',
+    match: [/\b(lontong sayur|ketupat sayur|kupat sayur|lontong opor|ketupat opor|lontong medan|lontong cap go meh)\b/],
+    components: [
+      C('lontong', 'Lontong/ketupat', PER100.lontong, 150, { short: 'lontong', step: 25, gMax: 400 }),
+      C('sayur', 'Sayur labu santan', PER100.sayurLabuSantan, 150, { short: 'sayur', step: 25, gMax: 400 }),
+      C('telur', 'Telur rebus/balado', PER100.telurBalado, 50, { short: 'telur', optional: true, step: 25, gMax: 120 }),
+      C('opor', 'Opor ayam', PER100.opor, 70, { short: 'opor', optional: true, defaultOff: true, step: 10, gMax: 200 }),
+      C('kedelai', 'Bubuk kedelai/serundeng', PER100.kedelaiGoreng, 10, { short: 'kedelai', optional: true, step: 5, gMax: 40 }),
+      kerupukOpt(false),
+    ],
+  },
+  {
+    id: 'ayam-geprek', name: 'Ayam geprek + nasi',
+    match: [/\bgeprek\b/],
+    components: [
+      nasiPutih(200),
+      C('ayam', 'Ayam goreng tepung', PER100.ayamGorengTepung, 120, { short: 'ayam geprek', step: 10, gMax: 300 }),
+      C('sambal', 'Sambal bawang', PER100.sambalBawang, 25, { short: 'sambal', optional: true, step: 5, gMax: 80, hint: 'level tinggi = lebih banyak sambal & minyak' }),
+      C('keju', 'Keju mozarella', PER100.mozarella, 25, { short: 'keju', optional: true, defaultOff: true, step: 5, gMax: 80 }),
+      C('lalapan', 'Lalapan', PER100.lalapan, 20, { short: 'lalapan', optional: true, step: 10, gMax: 100 }),
+      C('tahu', 'Tahu/tempe goreng', PER100.tahuGoreng, 40, { short: 'tahu/tempe', optional: true, defaultOff: true, step: 10, gMax: 120 }),
+    ],
+  },
+  {
+    id: 'seblak', name: 'Seblak',
+    match: [/\bseblak\b/],
+    components: [
+      C('kerupuk', 'Kerupuk basah', PER100.kerupukBasah, 80, { short: 'kerupuk', step: 10, gMax: 250 }),
+      C('kuah', 'Kuah pedas', PER100.kuahSeblak, 250, { short: 'kuah', optional: true, step: 50, gMax: 500 }),
+      C('minyak', 'Minyak cabai (level)', PER100.minyakCabai, 10, { short: 'minyak cabai', optional: true, step: 5, gMax: 40 }),
+      C('telur', 'Telur', PER100.telurRebus, 50, { short: 'telur', optional: true, step: 25, gMax: 120 }),
+      C('sosis', 'Sosis/bakso', PER100.sosis, 30, { short: 'sosis/bakso', optional: true, step: 10, gMax: 150 }),
+      C('ceker', 'Ceker', PER100.ceker, 40, { short: 'ceker', optional: true, defaultOff: true, step: 20, gMax: 160 }),
+      C('mie', 'Mie/makaroni', PER100.mie, 50, { short: 'mie', optional: true, defaultOff: true, step: 25, gMax: 200 }),
+    ],
+  },
+  {
+    id: 'rawon', name: 'Rawon',
+    match: [/\brawon\b/],
+    components: [
+      C('kuah', 'Kuah rawon', PER100.kuahRawon, 300, { short: 'kuah', step: 50, gMax: 600 }),
+      C('daging', 'Daging sapi', PER100.dagingSapi, 60, { short: 'daging', step: 10, gMax: 200 }),
+      C('nasi', 'Nasi putih', PER100.nasi, 150, { short: 'nasi', optional: true, step: 25, gMax: 400 }),
+      C('tauge', 'Tauge pendek', PER100.tauge, 20, { short: 'tauge', optional: true, step: 10, gMax: 80 }),
+      C('telur', 'Telur asin', PER100.telurAsin, 60, { short: 'telur asin', optional: true, defaultOff: true, step: 30, gMax: 120 }),
+      sambal(10),
+      kerupukOpt(),
+    ],
+  },
+  {
+    id: 'gudeg', name: 'Nasi gudeg komplit',
+    match: [/\bgudeg\b/],
+    components: [
+      nasiPutih(150),
+      C('gudeg', 'Gudeg nangka', PER100.gudeg, 100, { short: 'gudeg', step: 25, gMax: 300 }),
+      C('krecek', 'Sambal krecek', PER100.krecek, 40, { short: 'krecek', optional: true, step: 10, gMax: 120 }),
+      C('ayam', 'Ayam opor', PER100.opor, 60, { short: 'ayam', optional: true, step: 10, gMax: 200 }),
+      C('telur', 'Telur pindang', PER100.telurRebus, 50, { short: 'telur', optional: true, step: 25, gMax: 120 }),
+      C('areh', 'Areh (santan kental)', PER100.areh, 20, { short: 'areh', optional: true, step: 10, gMax: 80 }),
+      C('tahu', 'Tahu/tempe bacem', PER100.orekTempe, 40, { short: 'tahu/tempe', optional: true, defaultOff: true, step: 10, gMax: 120 }),
+    ],
+  },
+  {
+    id: 'coto', name: 'Coto Makassar',
+    match: [/\bcoto\b/],
+    components: [
+      C('kuah', 'Kuah coto', PER100.kuahCoto, 300, { short: 'kuah', step: 50, gMax: 600 }),
+      C('daging', 'Daging & jeroan', PER100.jeroan, 80, { short: 'daging/jeroan', step: 10, gMax: 250 }),
+      C('ketupat', 'Ketupat/buras', PER100.ketupat, 120, { short: 'ketupat', optional: true, step: 30, gMax: 360, hint: '1 buah ±60 g' }),
+      C('bawang', 'Bawang goreng', PER100.bawangGoreng, 3, { short: 'bawang goreng', optional: true, step: 1, gMax: 15 }),
+    ],
+  },
+];
+const PENYET_RE = /\b(pecel lele|pecel ayam|pecel bebek|pecel tempe|pecel tahu|pecel ikan|penyet|penyetan|bebek goreng|ayam goreng kremes|lele goreng|ayam lalapan)\b/;
+const SATE_RE = /\b(sate|satay|taichan)\b/;
+
 const PADANG_DEFAULT = PADANG_LAUK.find((l) => l.id === 'ayam-gulai')!;
 
 export const PLATES: PlateTemplate[] = [
   ...PADANG_LAUK.filter((l) => l.re).map(padang),
   padang(PADANG_DEFAULT),
+  ...MORE_PLATES,
   {
     id: 'nasi-uduk-komplit',
     name: 'Nasi uduk komplit',
@@ -188,7 +403,7 @@ export const PLATES: PlateTemplate[] = [
   {
     id: 'nasi-rames',
     name: 'Nasi rames / warteg',
-    match: [/\b(nasi rames|nasi warteg|warteg|nasi campur|nasi rawon campur|nasi ramesan)\b/],
+    match: [/\b(nasi rames|nasi warteg|nasi campur|nasi rawon campur|nasi ramesan)\b/],
     components: [
       nasiPutih(200),
       C('lauk', 'Ayam goreng', PER100.ayamGoreng, 80, { short: 'ayam goreng', step: 10, gMax: 250 }),
@@ -285,11 +500,32 @@ export const PLATE_ADDONS: PlateComponent[] = [
 
 const NOT_A_PLATE = /\b(bumbu|instan|instant|rasa|perisa|saus|chips?|snack|frozen|beku|kemasan|seasoning|cup)\b|^(keripik|kripik|kerupuk|krupuk|chiki|pop mie|bakso goreng|cilok)\b/;
 
+const ALREADY_SPECIFIC = /\+(?! ?\d+ lauk)|\b\d+\s*(tusuk|butir|pcs|biji|keping)\b|\bisi \d+|^warteg ·|^(topping|tambahan|extra|ekstra|add ?on)\b/i;
+/** Merchant generik (bukan rantai bermerek) — porsi mengikuti kebiasaan umum, jadi template boleh aktif otomatis. */
+const GENERIC_MERCHANT = /^(kuliner|warteg|warung|pasar|kaki lima|pedagang)/i;
+
+/**
+ * Apakah "Isi piringmu" langsung aktif saat makanan dibuka? Ya untuk menu generik;
+ * untuk menu rantai bermerek (porsi gerai sendiri) template tetap tersedia lewat tombol, tapi tidak otomatis.
+ */
+export function plateAutoOn(food: Pick<Food, 'm'>): boolean {
+  return !food.m || GENERIC_MERCHANT.test(food.m);
+}
+
 /** Cari template piring untuk sebuah makanan. Data resmi (conf A) & minuman tidak diurai. */
 export function matchPlate(food: Pick<Food, 'n' | 'a' | 'd' | 'conf'> & { b?: Food['b'] }): PlateTemplate | null {
   if (food.d === 1 || food.conf === 'A') return null;
+  // Menu yang sudah dirinci (komponen "+", jumlah tusuk/butir/isi, item satuan warteg) sudah punya angka
+  // per komponen yang lebih tepat daripada template generik.
+  if (ALREADY_SPECIFIC.test(food.n)) return null;
   const key = normalize(`${food.n} ${(food.a ?? []).join(' ')}`);
-  if (NOT_A_PLATE.test(normalize(food.n))) return null;
+  const name = normalize(food.n);
+  if (NOT_A_PLATE.test(name)) return null;
+  // Template dinamis (lauk/daging dipilih dari nama). Nasi padang tetap ditangani template padang.
+  if (!/\b(nasi padang|naspad|nasi kapau)\b/.test(key)) {
+    if (PENYET_RE.test(name)) return penyet(name);
+    if (SATE_RE.test(name) && !/\b(sate lilit|nasi campur|nasi bali|bubur|soto|lontong sayur|padang|kerang|puyuh|telur|bakso|sosis|udang|cumi|jamur|tahu|tempe|buah|keju)\b/.test(name)) return sate(name);
+  }
   for (const t of PLATES) {
     if (!t.match.some((re) => re.test(key))) continue;
     if (t.id.startsWith('nasi-padang-') && t.id !== 'nasi-padang-ayam-gulai') {
@@ -301,7 +537,9 @@ export function matchPlate(food: Pick<Food, 'n' | 'a' | 'd' | 'conf'> & { b?: Fo
   return null;
 }
 
-export function plateById(id: string): PlateTemplate | null {
+export function plateById(id: string, foodName = ''): PlateTemplate | null {
+  if (id === 'penyet') return penyet(normalize(foodName));
+  if (id === 'sate') return sate(normalize(foodName));
   return PLATES.find((t) => t.id === id) ?? null;
 }
 

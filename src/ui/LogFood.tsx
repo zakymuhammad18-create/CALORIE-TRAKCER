@@ -6,7 +6,7 @@ import {
 } from '../lib/foods';
 import { lookupBarcode, searchOff } from '../lib/off';
 import {
-  componentNutrients, defaultGrams, gramsFromExtras, gramsToExtras, matchPlate, PLATE_ADDONS, PLATE_KEY,
+  componentNutrients, defaultGrams, gramsFromExtras, gramsToExtras, matchPlate, plateAutoOn, PLATE_ADDONS, PLATE_KEY,
   type PlateComponent, type PlateTemplate, plateLabel, plateTotal,
 } from '../lib/plates';
 import { AiPanel } from './AiLog';
@@ -156,7 +156,7 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
   // "Isi piringmu": menu campur diurai per komponen. Catatan lama tanpa isi piring tetap memakai angka database.
   const tpl = useMemo(() => matchPlate(food), [food]);
   const savedGrams = entry ? gramsFromExtras(entry.extras) : null;
-  const [plateOn, setPlateOn] = useState<boolean>(!!tpl && (!entry || !!savedGrams));
+  const [plateOn, setPlateOn] = useState<boolean>(!!tpl && (entry ? !!savedGrams : plateAutoOn(food)));
   const [grams, setGrams] = useState<Record<string, number>>(() => savedGrams ?? (tpl ? defaultGrams(tpl) : {}));
   const [date, setDate] = useState(entry?.date ?? api.date);
   const [manual, setManual] = useState({ kcal: '', p: '', c: '', f: '' });
