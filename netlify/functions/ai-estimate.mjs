@@ -9,7 +9,12 @@
  * → Environment variables). Tidak pernah dikirim ke browser.
  * Jika Supabase dikonfigurasi, hanya pengguna yang login yang boleh memakai fungsi
  * ini (supaya kuota gratis tidak dipakai orang lain).
+ *
+ * Validasi: komponen dengan angka tidak valid DIBUANG (bukan diisi 0 palsu); energi yang
+ * menyimpang >20% dari Atwater 4P+4K+9L ditandai keyakinan "rendah".
  */
+import { authorized, json } from '../lib/http.mjs';
+import { sanitizeAiComponents } from '../lib/food-search-core.mjs';
 
 const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const MAX_IMAGE_B64 = 6_000_000; // ±4,5 MB gambar
@@ -55,21 +60,6 @@ const SCHEMA = {
   required: ['items', 'summary'],
 };
 
-const json = (status, body) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-
-async function authorized(req) {
-  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://ivzqasncpbtyylvesweu.supabase.co';
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_K67DNu9y1WMkZKxxXqaXew_k2a2qV2X';
-  if (!url || !key) return true; // mode lokal tanpa akun
-  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  if (!token) return false;
-  const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, authorization: `Bearer ${token}` } });
-  return r.ok;
-}
-
-const num = (x) => (Number.isFinite(+x) && +x >= 0 ? Math.round(+x * 10) / 10 : 0);
-
 export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'Gunakan POST.' });
   const apiKey = process.env.GEMINI_API_KEY;
@@ -82,8 +72,8 @@ export default async (req) => {
   } catch {
     return json(400, { error: 'Format permintaan tidak valid.' });
   }
-  const text = typeof body.text === 'string' ? body.text.trim().slice(0, MAX_TEXT) : '';
-  const image = body.image && typeof body.image.data === 'string' ? body.image : null;
+  const text = typeof body?.text === 'string' ? body.text.trim().slice(0, MAX_TEXT) : '';
+  const image = body?.image && typeof body.image.data === 'string' ? body.image : null;
   if (!text && !image) return json(400, { error: 'Tulis makanan atau unggah foto.' });
   if (image && (image.data.length > MAX_IMAGE_B64 || !/^image\/(jpeg|png|webp|heic|heif)$/.test(image.mime))) {
     return json(413, { error: 'Foto terlalu besar atau formatnya tidak didukung.' });
@@ -114,17 +104,7 @@ export default async (req) => {
   } catch {
     return json(502, { error: 'Jawaban AI tidak bisa dibaca. Coba lagi.' });
   }
-  const items = (Array.isArray(parsed.items) ? parsed.items : []).slice(0, 15).map((it) => ({
-    name: String(it.name ?? 'Makanan').slice(0, 80),
-    query: String(it.query ?? it.name ?? '').slice(0, 60),
-    grams: Math.max(1, num(it.grams)),
-    unit: it.unit === 'ml' ? 'ml' : 'g',
-    kcal: num(it.kcal),
-    p: num(it.p),
-    c: num(it.c),
-    f: num(it.f),
-    confidence: ['tinggi', 'sedang', 'rendah'].includes(it.confidence) ? it.confidence : 'sedang',
-    note: it.note ? String(it.note).slice(0, 160) : undefined,
-  }));
-  return json(200, { items, summary: String(parsed.summary ?? '').slice(0, 300) });
+  // Tidak ada 0 palsu: angka hilang/rusak = komponen dibuang (tidak ditampilkan & tidak dibagikan).
+  const items = sanitizeAiComponents(parsed?.items);
+  return json(200, { items, summary: String(parsed?.summary ?? '').slice(0, 300) });
 };

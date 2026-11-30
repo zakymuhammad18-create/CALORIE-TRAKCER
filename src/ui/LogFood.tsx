@@ -1,57 +1,75 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { searchCommunity } from '../data/community';
 import { type LogEntry, MEAL_SLOTS, type MealSlot, slotForHour } from '../data/types';
 import { todayStr, uid } from '../lib/date';
 import {
-  addN, type Basis, EXTRAS, extraNutrients, type Food, fmt, nutrientsFor, portionOptions, search, VENUE_LABEL, ZERO,
+  addN, type Basis, EXTRAS, extraNutrients, type Food, fmt, normalize, nutrientsFor, portionOptions, searchDetailed,
+  type SearchResult, VENUE_LABEL, ZERO,
 } from '../lib/foods';
-import { lookupBarcode, searchOff } from '../lib/off';
+import { lookupBarcodeDetailed, searchOffDetailed } from '../lib/off';
+import {
+  AUTO_DELAY_MS, autoPlan, correctedQuery, isAbortError, isLoginError, manualPlan, mergeOnline, ONLINE_SOURCES,
+  type OnlinePlan, type OnlineSourceId, onlineSourceTag, rememberOnlineFood, type SourceTag, WEB_DELAY_MS,
+} from '../lib/online';
 import {
   componentNutrients, defaultGrams, gramsFromExtras, gramsToExtras, matchPlate, plateAutoOn, PLATE_ADDONS, PLATE_KEY,
   type PlateComponent, type PlateTemplate, plateLabel, plateTotal,
 } from '../lib/plates';
+import { searchWeb, type WebSource } from '../lib/websearch';
 import { AiPanel } from './AiLog';
 import type { AppApi } from './App';
 import { ConfBadge, Sheet } from './components';
 
 type View = 'cari' | 'ai' | 'terakhir' | 'favorit' | 'buat';
 
+const NO_RESULT: SearchResult = { items: [], exact: 0, corrected: 0, partial: 0, corrections: [] };
+
 export function LogFood({ api }: { api: AppApi }) {
   const [q, setQ] = useState('');
   const [view, setView] = useState<View>('cari');
   const [picked, setPicked] = useState<Food | null>(null);
-  const [online, setOnline] = useState<{ state: 'idle' | 'loading' | 'done' | 'error'; items: Food[]; msg?: string }>({ state: 'idle', items: [] });
   const [scan, setScan] = useState(false);
   const [aiSeed, setAiSeed] = useState({ n: 0, text: '', auto: false });
   const askAi = (text: string) => { setAiSeed((x) => ({ n: x.n + 1, text, auto: true })); setView('ai'); };
   const inputRef = useRef<HTMLInputElement>(null);
+  const qKey = normalize(q);
+  const online = useOnlineSearch(q, api.canShare);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
-  useEffect(() => { setOnline({ state: 'idle', items: [] }); }, [q]);
 
-  const results = useMemo(() => (q.trim().length >= 2 ? search(api.index, q, 60, api.recentIds) : []), [api.index, q, api.recentIds]);
+  const found = useMemo(
+    () => (q.trim().length >= 2 ? searchDetailed(api.index, q, 60, api.recentIds) : NO_RESULT),
+    [api.index, q, api.recentIds],
+  );
   const byId = useMemo(() => new Map(api.foods.map((f) => [f.id, f])), [api.foods]);
   const recent = api.recentIds.map((id) => byId.get(id)).filter((f): f is Food => !!f);
   const favs = [...api.favorites].map((id) => byId.get(id)).filter((f): f is Food => !!f);
 
-  // Cari otomatis di Open Food Facts bila hasil lokal sedikit (produk kemasan dari seluruh dunia).
+  // Cari online otomatis bila hasil lokal persis sedikit: komunitas + Open Food Facts dulu (±0,9 dtk),
+  // web menyusul (±1,2 dtk, q >= 4 huruf, dan koreksi ejaan belum memberi cukup hasil) supaya kuota
+  // Gemini tidak habis untuk ketikan setengah jadi. Tombol "Cari online" / "Cari" per sumber selalu ada.
+  const { run } = online;
   useEffect(() => {
-    if (view !== 'cari' || q.trim().length < 3 || results.length >= 8) return;
-    const t = window.setTimeout(() => { void goOnline(); }, 900);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, view, results.length]);
-
-  async function goOnline() {
-    setOnline({ state: 'loading', items: [] });
-    try {
-      const items = await searchOff(q);
-      setOnline({ state: 'done', items, msg: items.length ? undefined : 'Tidak ada produk dengan data gizi lengkap.' });
-    } catch (e) {
-      setOnline({ state: 'error', items: [], msg: (e as Error).message });
+    const plan = autoPlan({ view, q, exact: found.exact, corrected: found.corrected, canShare: api.canShare });
+    const timers: number[] = [];
+    if (plan.community || plan.off) {
+      timers.push(window.setTimeout(() => {
+        if (plan.community) run('community');
+        if (plan.off) run('off');
+      }, AUTO_DELAY_MS));
     }
-  }
+    if (plan.web) timers.push(window.setTimeout(() => run('web'), WEB_DELAY_MS));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+    // q dibaca lewat qKey: spasi di akhir tidak memicu ulang
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [qKey, view, found.exact, found.corrected, api.canShare, run]);
 
-  const list = view === 'cari' ? results : view === 'terakhir' ? recent : view === 'favorit' ? favs : [];
+  const isSearch = view === 'cari';
+  const typed = q.trim();
+  const main = found.items.slice(0, found.exact + found.corrected);
+  const similar = found.items.slice(found.exact + found.corrected);
+  const fixed = correctedQuery(q, found.corrections);
+  const list = view === 'terakhir' ? recent : view === 'favorit' ? favs : [];
 
   return (
     <div className="page">
@@ -63,7 +81,7 @@ export function LogFood({ api }: { api: AppApi }) {
 
       <div className="search-bar">
         <span>🔍</span>
-        <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); setView('cari'); }} placeholder="mis. nasi goreng, ayam geprek, kopi susu gula aren, mekdi…" />
+        <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); setView('cari'); }} placeholder="mis. nasi goreng, ayam geprek, kopi susu gula aren, mekdi…" aria-label="Cari makanan atau minuman" />
         {q && <button className="icon-btn" onClick={() => setQ('')} aria-label="Hapus">✕</button>}
         <button className="icon-btn" onClick={() => setView('ai')} title="Foto / teks AI" aria-label="Foto atau teks AI">📷</button>
         <button className="icon-btn" onClick={() => setScan(true)} title="Scan barcode" aria-label="Scan barcode">▥</button>
@@ -79,31 +97,43 @@ export function LogFood({ api }: { api: AppApi }) {
         <AiPanel key={aiSeed.n} api={api} onPick={setPicked} initialText={aiSeed.text} autoRun={aiSeed.auto} />
       ) : view === 'buat' ? (
         <CustomFoodForm initialName={q} canShare={api.canShare} onSave={async (f, share) => { await api.saveCustomFood(f); if (share) api.shareFood(f, 'user'); setPicked(f); setView('cari'); }} />
-      ) : (
+      ) : isSearch ? (
         <>
-          {view === 'cari' && q.trim().length < 2 && <p className="muted">Ketik minimal 2 huruf. Bisa pakai sebutan sehari-hari seperti “mekdi”, “nasgor”, “es teh”.</p>}
-          <ul className="food-list">
-            {list.map((f) => <FoodRow key={f.id} f={f} fav={api.favorites.has(f.id)} onPick={() => setPicked(f)} />)}
-          </ul>
-          {view === 'cari' && q.trim().length >= 2 && (
+          {typed.length < 2 && <p className="muted">Ketik minimal 2 huruf. Bisa pakai sebutan sehari-hari seperti “mekdi”, “nasgor”, “es teh”.</p>}
+          {fixed && (
+            <p className="fix-note" role="status">
+              {found.exact > 0 ? 'Termasuk hasil untuk' : 'Menampilkan hasil untuk'} “<b>{fixed}</b>” <span>(dari “{typed}”)</span>
+            </p>
+          )}
+          {typed.length >= 2 && found.items.length === 0 && (
+            <p className="muted small">Belum ketemu “{typed}” di database. {typed.length >= 3 ? 'Kami cari online di bawah.' : 'Coba ejaan lain atau cari online.'}</p>
+          )}
+          {main.length > 0 && (
+            <ul className="food-list">
+              {main.map((f) => <FoodRow key={f.id} f={f} fav={api.favorites.has(f.id)} onPick={() => setPicked(f)} />)}
+            </ul>
+          )}
+          {similar.length > 0 && (
+            <>
+              <p className="sec-label">Mirip <span>cocok sebagian kata</span></p>
+              <ul className="food-list">
+                {similar.map((f) => <FoodRow key={f.id} f={f} fav={api.favorites.has(f.id)} onPick={() => setPicked(f)} />)}
+              </ul>
+            </>
+          )}
+          {typed.length >= 2 && (
             <div className="online-box">
-              {online.state === 'idle' && (
-                <button className="btn soft" onClick={goOnline}>🌐 Cari “{q}” di Open Food Facts (produk kemasan)</button>
-              )}
-              {online.state === 'loading' && <p className="muted">Mencari online…</p>}
-              {online.msg && <p className="muted">{online.msg}</p>}
-              {online.items.length > 0 && (
-                <>
-                  <h3>Hasil online</h3>
-                  <ul className="food-list">
-                    {online.items.map((f) => <FoodRow key={f.id} f={f} fav={false} onPick={() => setPicked(f)} />)}
-                  </ul>
-                </>
-              )}
-              <button className="btn soft ai-ask" onClick={() => askAi(q)}>✨ Tidak ada yang pas? Hitung “{q}” dengan AI</button>
+              <OnlineResults key={qKey} api={api} q={typed} local={found.items} online={online} onPick={setPicked} />
+              <button className="btn soft ai-ask" onClick={() => askAi(q)}>✨ Tidak ada yang pas? Hitung “{typed}” dengan AI</button>
               <p className="muted small">Atau <button className="link" onClick={() => setView('buat')}>buat makanan sendiri</button> dari label kemasan atau info gerai.</p>
             </div>
           )}
+        </>
+      ) : (
+        <>
+          <ul className="food-list">
+            {list.map((f) => <FoodRow key={f.id} f={f} fav={api.favorites.has(f.id)} onPick={() => setPicked(f)} />)}
+          </ul>
           {view === 'terakhir' && recent.length === 0 && <p className="muted">Belum ada riwayat.</p>}
           {view === 'favorit' && favs.length === 0 && <p className="muted">Belum ada favorit. Tekan ☆ di detail makanan.</p>}
         </>
@@ -115,7 +145,225 @@ export function LogFood({ api }: { api: AppApi }) {
   );
 }
 
-function FoodRow({ f, fav, onPick }: { f: Food; fav: boolean; onPick: () => void }) {
+// ---------- Hasil online: komunitas, Open Food Facts, web ----------
+
+type SrcState =
+  | { s: 'idle' }
+  | { s: 'loading' }
+  | { s: 'done'; items: Food[]; grounded?: boolean; html?: string | null; sources?: WebSource[]; notFood?: boolean; partial?: boolean }
+  | { s: 'error'; msg: string }
+  | { s: 'login' };
+type OnlineState = Record<OnlineSourceId, SrcState>;
+const ONLINE_IDLE: OnlineState = { community: { s: 'idle' }, off: { s: 'idle' }, web: { s: 'idle' } };
+
+interface OnlineSearch {
+  state: OnlineState;
+  /** Jalankan satu sumber untuk query saat ini. Tanpa `force`, sumber yang sudah dicari untuk query ini dilewati. */
+  run: (src: OnlineSourceId, force?: boolean) => void;
+}
+
+/**
+ * Status & permintaan per sumber. Tiap sumber punya AbortController sendiri: query berubah / komponen
+ * dilepas → semua dibatalkan; hasil yang datang terlambat (controller sudah diganti) diabaikan.
+ */
+function useOnlineSearch(q: string, canShare: boolean): OnlineSearch {
+  const qKey = normalize(q);
+  // Status disimpan bersama query-nya: begitu query berubah, status lama langsung tidak terpakai
+  // (tidak ada satu frame pun hasil query lama tampil di bawah query baru).
+  const [store, setStore] = useState<{ key: string; src: OnlineState }>({ key: '', src: ONLINE_IDLE });
+  const state = store.key === qKey ? store.src : ONLINE_IDLE;
+  const ctrls = useRef<Partial<Record<OnlineSourceId, AbortController>>>({});
+  const started = useRef<Partial<Record<OnlineSourceId, string>>>({});
+  const latest = useRef({ q, qKey });
+  latest.current = { q, qKey };
+
+  const abortAll = useCallback(() => {
+    for (const c of Object.values(ctrls.current)) c?.abort();
+    ctrls.current = {};
+    started.current = {};
+  }, []);
+  useEffect(() => {
+    abortAll();
+    // buang status query lama (mis. "loading" yang sudah dibatalkan) supaya tidak muncul lagi bila query kembali
+    setStore((o) => (o.key === qKey ? o : { key: '', src: ONLINE_IDLE }));
+  }, [qKey, abortAll]);
+  useEffect(() => abortAll, [abortAll]);
+
+  const run = useCallback((src: OnlineSourceId, force = false) => {
+    const { q: raw, qKey: key } = latest.current;
+    if (!key || (!force && started.current[src] === key)) return;
+    started.current[src] = key;
+    const put = (v: SrcState) =>
+      setStore((o) => ({ key, src: { ...(o.key === key ? o.src : ONLINE_IDLE), [src]: v } }));
+    if (src !== 'off' && !canShare) {
+      // Mode lokal: web butuh login (401), komunitas khusus akun → tidak dipanggil.
+      if (src === 'web') put({ s: 'login' });
+      return;
+    }
+    ctrls.current[src]?.abort();
+    const ctrl = new AbortController();
+    ctrls.current[src] = ctrl;
+    put({ s: 'loading' });
+    const query = raw.trim();
+    const job: Promise<SrcState> =
+      src === 'community'
+        ? searchCommunity(query, 30, ctrl.signal).then((items) => ({ s: 'done', items }))
+        : src === 'off'
+          ? searchOffDetailed(query, ctrl.signal).then((r) => ({ s: 'done', items: r.items, partial: r.failedSources.length > 0 }))
+          : searchWeb(query, ctrl.signal).then((r) => ({
+            s: 'done', items: r.items, grounded: r.grounded, html: r.searchEntryHtml ?? null, sources: r.sources ?? [], notFood: r.notFood,
+          }));
+    job.then(
+      (v) => { if (ctrls.current[src] === ctrl && !ctrl.signal.aborted) put(v); },
+      (e: unknown) => {
+        if (ctrls.current[src] !== ctrl || ctrl.signal.aborted || isAbortError(e)) return;
+        if (src === 'web' && isLoginError(e)) return put({ s: 'login' });
+        put({ s: 'error', msg: e instanceof Error && e.message ? e.message : 'Pencarian gagal. Coba lagi.' });
+      },
+    );
+  }, [canShare]);
+
+  return { state, run };
+}
+
+const SRC_META: Record<OnlineSourceId, { icon: string; title: string; loading: string }> = {
+  community: { icon: '👥', title: 'Database komunitas', loading: 'Mencari menu yang dibagikan pengguna…' },
+  off: { icon: '📦', title: 'Produk kemasan · Open Food Facts', loading: 'Mencari produk kemasan…' },
+  web: { icon: '🌐', title: 'Menu restoran & kaki lima · web', loading: 'Mencari info gizi menu di web… bisa sampai 30 detik' },
+};
+
+const SHOW_FIRST = 5;
+
+function OnlineResults({ api, q, local, online, onPick }: {
+  api: AppApi; q: string; local: Food[]; online: OnlineSearch; onPick: (f: Food) => void;
+}) {
+  const { state, run } = online;
+  const [more, setMore] = useState<Partial<Record<OnlineSourceId, boolean>>>({});
+  const doneItems = (s: SrcState) => (s.s === 'done' ? s.items : []);
+  const merged = useMemo(
+    () => mergeOnline(local, { community: doneItems(state.community), off: doneItems(state.off), web: doneItems(state.web) }),
+    [local, state],
+  );
+  const sources = ONLINE_SOURCES.filter((s) => s !== 'community' || api.canShare);
+  const started = ONLINE_SOURCES.some((s) => state[s].s !== 'idle');
+  const busy = ONLINE_SOURCES.some((s) => state[s].s === 'loading');
+  const runPlan = (plan: OnlinePlan) => {
+    for (const s of ONLINE_SOURCES) if (plan[s]) run(s, true);
+  };
+  const manual = manualPlan(q, api.canShare);
+  const canManual = ONLINE_SOURCES.some((s) => manual[s]);
+
+  if (!started) {
+    return (
+      <button className="btn soft online-go" disabled={!canManual} onClick={() => runPlan(manual)}>
+        🌐 Cari “{q}” online
+        <small>{api.canShare ? 'komunitas, produk kemasan, menu restoran' : 'produk kemasan (Open Food Facts)'}</small>
+      </button>
+    );
+  }
+
+  return (
+    <section className="online-card" aria-label="Hasil online">
+      <div className="online-head">
+        <h3>Hasil online</h3>
+        <button className="btn soft sm" disabled={busy || !canManual} onClick={() => runPlan(manual)}>🌐 Cari online</button>
+      </div>
+      {sources.map((src) => {
+        // Mode lokal: pencarian web butuh akun (401) → ajakan masuk, bukan error merah.
+        const st: SrcState = src === 'web' && !api.canShare ? { s: 'login' } : state[src];
+        const items = merged.items[src];
+        const hidden = merged.hidden[src];
+        const status = statusOf(src, st, items.length, hidden);
+        const shown = more[src] ? items : items.slice(0, SHOW_FIRST);
+        return (
+          <div key={src} className={`src src-${st.s}`} data-src={src}>
+            <div className="src-head">
+              <span className="src-ic" aria-hidden>{SRC_META[src].icon}</span>
+              <div className="src-title">
+                <b>{SRC_META[src].title}</b>
+                <small className={`src-status ${status.tone}`} aria-live="polite">
+                  {st.s === 'loading' && <i className="src-spin" aria-hidden />}
+                  {status.text}
+                </small>
+              </div>
+              {(st.s === 'error' || st.s === 'idle') && (
+                <button className="btn soft sm" onClick={() => run(src, true)}>{st.s === 'error' ? 'Coba lagi' : 'Cari'}</button>
+              )}
+            </div>
+            {shown.length > 0 && (
+              <ul className="food-list">
+                {shown.map((f) => <FoodRow key={f.id} f={f} fav={api.favorites.has(f.id)} onPick={() => onPick(f)} tag={onlineSourceTag(f, src)} />)}
+              </ul>
+            )}
+            {items.length > SHOW_FIRST && (
+              <button className="link small" onClick={() => setMore({ ...more, [src]: !more[src] })}>
+                {more[src] ? 'Tampilkan lebih sedikit' : `Tampilkan ${items.length - SHOW_FIRST} lagi`}
+              </button>
+            )}
+            {src === 'web' && st.s === 'done' && st.grounded && items.length > 0 && (
+              <WebAttribution html={st.html ?? null} sources={st.sources ?? []} />
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+function statusOf(src: OnlineSourceId, st: SrcState, shown: number, hidden: number): { text: string; tone: string } {
+  switch (st.s) {
+    case 'idle':
+      return { text: src === 'web' ? 'Belum dicari · hemat kuota, tekan Cari' : 'Belum dicari', tone: '' };
+    case 'loading':
+      return { text: SRC_META[src].loading, tone: 'busy' };
+    case 'login':
+      return { text: 'Masuk untuk mencari menu restoran di web', tone: 'hint' };
+    case 'error':
+      return { text: st.msg, tone: 'err' };
+    case 'done': {
+      if (shown > 0) {
+        const extra = [hidden > 0 ? `${hidden} sudah ada di atas` : '', src === 'web' && st.grounded ? 'via Google Search' : ''].filter(Boolean);
+        return { text: [`${shown} hasil`, ...extra].join(' · '), tone: 'ok' };
+      }
+      if (hidden > 0) return { text: 'Sudah ada di hasil atas', tone: '' };
+      if (src === 'community') return { text: 'Belum ada yang membagikan menu ini', tone: '' };
+      if (src === 'off') {
+        return { text: st.partial ? 'Tidak ketemu (sebagian server sedang gangguan)' : 'Tidak ada produk dengan data gizi lengkap', tone: '' };
+      }
+      return { text: st.notFood ? 'Sepertinya bukan nama makanan/minuman' : 'Info gizinya tidak ketemu di web', tone: '' };
+    }
+  }
+}
+
+/**
+ * Atribusi hasil Google Search (wajib menurut ketentuan Gemini API grounding):
+ * "Search Suggestions" ditampilkan apa adanya di iframe ber-sandbox (tanpa skrip, tautan dibuka di tab baru),
+ * plus daftar domain sumber.
+ */
+function WebAttribution({ html, sources }: { html: string | null; sources: WebSource[] }) {
+  const list = sources.filter((s) => /^https:\/\//i.test(s.uri)).slice(0, 4);
+  return (
+    <div className="web-attr">
+      {list.length > 0 && (
+        <p className="tiny muted">
+          Sumber:{' '}
+          {list.map((s, i) => (
+            <span key={s.uri}>
+              {i > 0 && ' · '}
+              <a href={s.uri} target="_blank" rel="noopener noreferrer">{s.domain || s.title || 'tautan'}</a>
+            </span>
+          ))}
+        </p>
+      )}
+      {html && (
+        <iframe className="gsuggest" title="Saran penelusuran Google" sandbox="allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer" srcDoc={`<base target="_blank">${html}`} />
+      )}
+    </div>
+  );
+}
+
+function FoodRow({ f, fav, onPick, tag }: { f: Food; fav: boolean; onPick: () => void; tag?: SourceTag }) {
   const base = f.b === 'porsi' ? 1 : (f.u?.[0]?.g ?? f.sg ?? 100);
   const nn = nutrientsFor(f, base);
   return (
@@ -124,6 +372,7 @@ function FoodRow({ f, fav, onPick }: { f: Food; fav: boolean; onPick: () => void
         <div className="food-main">
           <b>{fav && '★ '}{f.n}</b>
           <small className="muted">{[f.m, VENUE_LABEL[f.v], f.b === 'porsi' ? f.sl : (f.u?.[0]?.l ?? f.sl)].filter(Boolean).join(' · ')}</small>
+          {tag && <small className={`src-tag${tag.official ? ' official' : ''}`}>{tag.text}</small>}
         </div>
         <div className="food-kcal">
           {nn ? <><b>{Math.round(nn.kcal)}</b><small>kkal</small></> : <small className="muted">isi manual</small>}
@@ -182,10 +431,14 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
     if (!total) return;
     setBusy(true);
     try {
-      if (food.id.startsWith('off-') && !api.foods.some((f) => f.id === food.id)) {
-        await api.saveCustomFood({ ...food, custom: 1 });
-        api.shareFood(food, 'off');
-      }
+      // OFF & estimasi web (web-e-) disimpan + dibagikan ('off' / 'ai'). Hasil grounded (web-g-) TIDAK:
+      // ketentuan Gemini grounding melarang menyalin/membagikannya; cukup tercatat di catatan makan ini.
+      // Gagal menyimpan salinan (mis. id sama sudah milik pengguna lain) tidak menggagalkan pencatatan.
+      await rememberOnlineFood(food, {
+        isKnown: (id) => api.foods.some((f) => f.id === id),
+        saveCustomFood: api.saveCustomFood,
+        shareFood: api.shareFood,
+      });
       const e: LogEntry = {
         id: entry?.id ?? uid(),
         date,
@@ -360,9 +613,15 @@ function BarcodeSheet({ open, onClose, onFound }: { open: boolean; onClose: () =
 
   async function find(c: string) {
     setMsg('Mencari…');
-    const f = await lookupBarcode(c).catch(() => null);
-    if (f) onFound(f);
-    else setMsg('Produk tidak ditemukan atau data gizinya belum lengkap. Coba “Buat sendiri”.');
+    try {
+      const r = await lookupBarcodeDetailed(c);
+      if (r.food) return onFound(r.food);
+      setMsg(r.status === 'invalid' ? 'Nomor barcode minimal 8 angka.'
+        : r.status === 'incomplete' ? 'Produknya ketemu, tapi data gizinya belum lengkap. Coba “Buat sendiri” dari label kemasan.'
+        : 'Produk tidak ditemukan. Coba “Buat sendiri” dari label kemasan.');
+    } catch (e) {
+      setMsg(e instanceof Error && e.message ? e.message : 'Gagal menghubungi Open Food Facts. Coba lagi.');
+    }
   }
 
   useEffect(() => {

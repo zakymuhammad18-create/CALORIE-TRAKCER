@@ -79,7 +79,7 @@ export function aiItemToFood(it: AiItem, i: number): Food {
  * dikalikan dengan gizi per 100 g yang lebih akurat.
  */
 export function matchDatabase(index: SearchIndex, it: AiItem): { food: Food; n: Nutrients } | null {
-  for (const f of search(index, it.query || it.name, 8)) {
+  for (const f of search(index, it.query || it.name, 8, [], { partial: false })) {
     if (f.b !== it.unit || f.kcal === null) continue;
     if (!(f.core || f.conf === 'A' || f.conf === 'B')) continue;
     if (f.m) continue; // produk bermerek bukan padanan generik
