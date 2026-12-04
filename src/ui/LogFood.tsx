@@ -58,7 +58,7 @@ export function LogFood({ api }: { api: AppApi }) {
         if (plan.off) run('off');
       }, AUTO_DELAY_MS));
     }
-    if (plan.web) timers.push(window.setTimeout(() => run('web'), WEB_DELAY_MS));
+    if (plan.web && import.meta.env.VITE_AI_AUTO_WEB_SEARCH === 'true') timers.push(window.setTimeout(() => run('web'), WEB_DELAY_MS));
     return () => timers.forEach((t) => window.clearTimeout(t));
     // q dibaca lewat qKey: spasi di akhir tidak memicu ulang
     // eslint-disable-next-line react-hooks/exhaustive-deps

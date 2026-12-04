@@ -3,6 +3,7 @@ import { dailyWindow, durationH, endFast, fastingOf, fastStatus, fmtDur, startFa
 import { FASTING_PRESETS, type FastingSettings } from '../lib/metabolic';
 import type { AppApi } from './App';
 import { Card, Ring } from './components';
+import { ChronoInstrument } from './QuantumInstruments';
 
 function useNow(ms = 1000) {
   const [now, setNow] = useState(Date.now());
@@ -156,7 +157,8 @@ export function FastingMini({ api }: { api: AppApi }) {
   const target = s.current?.targetHours ?? s.fastHours;
   return (
     <button className="card mini mini-btn" onClick={() => api.go('puasa')} aria-label="Buka halaman puasa">
-      <h3>⏳ Puasa {s.enabled ? pattern : ''}</h3>
+      <h3>Puasa {s.enabled ? pattern : ''}</h3>
+      <ChronoInstrument progress={st.phase === 'siap' ? 0 : st.progress} phase={st.phase} />
       {st.phase === 'puasa' ? (
         <>
           <div className="big">{fmtDur(st.elapsedMs)} <small>/ {target} j</small></div>

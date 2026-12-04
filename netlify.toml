@@ -3,7 +3,7 @@
   publish = "dist"
   # Hemat kredit Netlify: build untuk Pull Request (deploy preview) dilewati.
   # Exit 0 = lewati build. Deploy produksi dari main tetap jalan normal.
-  ignore = '[ "$CONTEXT" = "deploy-preview" ]'
+  ignore = '[ "$CONTEXT" = "deploy-preview" ] || [ "$BRANCH" = "release-validation/nexus-arc-frontend" ]'
 
 [build.environment]
   NODE_VERSION = "22"

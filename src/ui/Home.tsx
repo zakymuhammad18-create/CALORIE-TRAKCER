@@ -7,6 +7,7 @@ import { recommend, slotBudgets } from '../lib/recommend';
 import type { AppApi } from './App';
 import { Card, ConfBadge, Kcal, MultiRing, Sparkline } from './components';
 import { FastingMini } from './Fasting';
+import { EnergyCells, HydrationChamber } from './QuantumInstruments';
 import { SuggestionCard } from './Recs';
 
 const TIPS = [
@@ -20,7 +21,7 @@ const TIPS = [
 ];
 
 const SLOT_ICON: Record<MealSlot, string> = { sarapan: '🌅', snack_pagi: '🍌', siang: '☀️', snack_sore: '🍵', malam: '🌙' };
-const COLORS = { kcal: '#ff6fa8', p: '#c084fc', c: '#5eead4', f: '#fbbf24' };
+const COLORS = { kcal: '#c7f84a', p: '#c084fc', c: '#5eead4', f: '#fbbf24' };
 
 export function Home({ api }: { api: AppApi }) {
   const [editK, setEditK] = useState<string | null>(null);
@@ -83,7 +84,7 @@ export function Home({ api }: { api: AppApi }) {
           </div>
           {!isToday && <p className="muted tiny">Menampilkan {new Date(api.date + 'T00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' })} · <button className="link tiny" onClick={() => api.setDate(today)}>kembali ke hari ini</button></p>}
           <div className="hero">
-            <MultiRing size={164} rings={[
+            <div className="nexus-reactor"><img className="nexus-reactor-art" src="/quantum/arc-housing.svg" alt=""/><MultiRing size={240} rings={[
               { value: total.kcal, max: plan.targetKcal, color: COLORS.kcal, width: 12 },
               { value: total.p, max: plan.proteinG, color: COLORS.p, width: 8 },
               { value: total.c, max: plan.carbG, color: COLORS.c, width: 7 },
@@ -91,12 +92,12 @@ export function Home({ api }: { api: AppApi }) {
             ]}>
               <b className="ring-num"><Kcal v={Math.abs(remaining)} /></b>
               <span className="muted tiny ring-sub">{remaining >= 0 ? 'kkal sisa' : 'kkal lebih'}</span>
-            </MultiRing>
+            </MultiRing></div>
             <div className="legend">
-              <Legend color={COLORS.kcal} label="Kalori" v={total.kcal} max={plan.targetKcal} />
-              <Legend color={COLORS.p} label="Protein" v={total.p} max={plan.proteinG} unit="g" />
-              <Legend color={COLORS.c} label="Karbo" v={total.c} max={plan.carbG} unit="g" />
-              <Legend color={COLORS.f} label="Lemak" v={total.f} max={plan.fatG} unit="g" />
+              <Legend tone="lime" color={COLORS.kcal} label="Kalori" v={total.kcal} max={plan.targetKcal} />
+              <Legend tone="violet" color={COLORS.p} label="Protein" v={total.p} max={plan.proteinG} unit="g" />
+              <Legend tone="cyan" color={COLORS.c} label="Karbo" v={total.c} max={plan.carbG} unit="g" />
+              <Legend tone="amber" color={COLORS.f} label="Lemak" v={total.f} max={plan.fatG} unit="g" />
             </div>
           </div>
           <div className="eq">
@@ -115,13 +116,15 @@ export function Home({ api }: { api: AppApi }) {
           {profile.goal === 'diet' && remaining < 0 && <p className="warn small">Sudah melewati target. Defisit hari ini berkurang {Math.round(-remaining)} kkal; tidak apa-apa, lanjutkan besok.</p>}
         </Card>
 
+        <section className="card nexus-scan-card"><div><small className="nexus-overline">VISION LABORATORY</small><h2>Catat & scan makanan</h2><p className="muted small">Pencarian database, foto dan estimasi AI. Periksa porsi sebelum dicatat.</p><button className="btn primary" onClick={() => api.go('catat')}>Buka pencatatan</button></div><img src="/nexus/scanner.webp" alt="" /></section>
         <div className="duo">
           <section className="card mini">
             <button className="mini-head" onClick={() => api.go('air')} aria-label="Buka halaman hidrasi">
               <h3>💧 Air</h3><span className="muted tiny">Detail ›</span>
             </button>
+            <HydrationChamber value={drank} max={plan.waterMl} />
             <div className="big">{fmt(drank / 1000, 2)} <small>/ {fmt(plan.waterMl / 1000, 1)} L</small></div>
-            <div className="bar"><div style={{ width: `${Math.min(100, (drank / (plan.waterMl || 1)) * 100)}%`, background: '#38bdf8' }} /></div>
+            <EnergyCells value={drank} max={plan.waterMl} tone="cyan" />
             <div className="qbtn">
               {[250, 500].map((ml) => <button key={ml} onClick={() => api.addWater(ml)} aria-label={`Tambah ${ml} ml air`}>+{ml}</button>)}
             </div>
@@ -164,6 +167,7 @@ export function Home({ api }: { api: AppApi }) {
         )}
 
         <WeightTrend api={api} />
+        <Card title="Misi kebiasaan harian" className="nexus-missions">{([{label:'Catat sarapan',done: logs.some(l=>l.slot==='sarapan')},{label:'Catat makan siang',done: logs.some(l=>l.slot==='siang')},{label:'Catat makan malam',done: logs.some(l=>l.slot==='malam')},{label:'Catat hidrasi',done: drank>0}]).map(m=><div className="nexus-mission" key={m.label}><span className={m.done?'pos':'muted'}>{m.done?'✓':'○'}</span>{m.label}<span className="muted">{m.done?'Tercatat':'Belum'}</span></div>)}<p className="tiny muted">Misi menilai kebiasaan pencatatan, bukan jumlah kalori yang dibatasi.</p></Card>
 
         <div className="insight">💡 <span>{tip}</span></div>
       </div>
@@ -171,11 +175,12 @@ export function Home({ api }: { api: AppApi }) {
   );
 }
 
-function Legend({ color, label, v, max, unit }: { color: string; label: string; v: number; max: number; unit?: string }) {
+function Legend({ color, label, v, max, unit, tone }: { color: string; label: string; v: number; max: number; unit?: string; tone: 'lime' | 'violet' | 'cyan' | 'amber' }) {
   return (
     <div className="lg" style={{ ['--dot' as string]: color }}>
       <span>{label}</span>
       <b>{Math.round(v).toLocaleString('id-ID')}{unit ? ` ${unit}` : ''} <small>/ {Math.round(max).toLocaleString('id-ID')}</small></b>
+      <EnergyCells value={v} max={max} tone={tone} />
     </div>
   );
 }

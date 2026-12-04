@@ -1,0 +1,35 @@
+name: NEXUS ARC frontend validation
+on:
+  push:
+    branches: ['release-validation/nexus-arc-frontend']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact public commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node_bin=$(find "$RUNNER_TOOL_CACHE/node" -path '*/22.*/x64/bin/node' -type f | sort -V | tail -1)
+          test -n "$node_bin"
+          echo "$(dirname "$node_bin")" >> "$GITHUB_PATH"
+      - name: Validate and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run build
+          test -s dist/index.html
+          test -s dist/quantum/arc-housing.svg
+          grep -q 'TAKARAN NEXUS' dist/index.html
+          sha256sum public/foods.json package-lock.json

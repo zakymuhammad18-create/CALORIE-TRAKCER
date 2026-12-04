@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CloudStore } from '../data/cloud-store';
 import { type CommunitySource, listCommunityFoods, shareFood } from '../data/community';
 import { LocalStore } from '../data/local-store';
@@ -10,6 +10,7 @@ import { buildIndex, type Food, loadFoods, normalize } from '../lib/foods';
 import { computePlan, type Profile } from '../lib/metabolic';
 import { Auth, type Session } from './Auth';
 import { Toast } from './components';
+import { NexusIcon } from './NexusIcon';
 import { Diary } from './Diary';
 import { Home } from './Home';
 import { LogFood } from './LogFood';
@@ -130,9 +131,23 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
   const [community, setCommunity] = useState<Food[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTabRaw] = useState<Tab>('beranda');
+  const [quickOpen, setQuickOpen] = useState(false);
+  const quickToggle = useRef<HTMLButtonElement>(null);
+  const [atmosphere, setAtmosphere] = useState(() => getAtmosphere());
+  useEffect(() => {
+    const timer = window.setInterval(() => setAtmosphere(getAtmosphere()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (!quickOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') { setQuickOpen(false); quickToggle.current?.focus(); } };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [quickOpen]);
   const [slotHint, setSlotHint] = useState<MealSlot | null>(null);
   const setTab = useCallback((t: Tab) => {
     setTabRaw(t);
+    setQuickOpen(false);
     if (t !== 'catat') setSlotHint(null);
     window.scrollTo?.({ top: 0 });
   }, []);
@@ -275,13 +290,13 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
   };
 
   return (
-    <div className="app">
+    <div className={`app nexus-app nexus-${tab} quantum-app quantum-${atmosphere}`}>
       <aside className="sidebar">
-        <div className="brand">takaran<span>.</span><small>Diet & Bulking Tracker</small></div>
+        <div className="brand nexus-brand"><img src="/nexus/brand.webp" alt="TAKARAN NEXUS" /><small>AI Nutrition Operating System</small></div>
         <nav>
           {TABS.map((t) => (
-            <button key={t.id} className={`nav-item ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
-              <span className="nav-icon">{t.icon}</span>{t.label}
+            <button key={t.id} className={`nav-item ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
+              <span className="nav-icon"><NexusIcon tab={t.id} active={tab === t.id} /></span>{t.label}
             </button>
           ))}
         </nav>
@@ -309,12 +324,23 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
           </button>
         ) : (
           <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} aria-label={t.label} aria-current={tab === t.id ? 'page' : undefined}>
-            <span>{t.icon}</span>
+            <span><NexusIcon tab={t.id} active={tab === t.id} /></span>
             <small>{t.label}</small>
           </button>
         ))}
       </nav>
+      <div className="quantum-quick">
+        {quickOpen && <div id="quantum-action-menu" className="quantum-action-menu" role="group" aria-label="Akses cepat">
+          {TABS.map(t => <button key={t.id} onClick={() => setTab(t.id)}><NexusIcon tab={t.id} active={tab === t.id} />{t.label}</button>)}
+        </div>}
+        <button ref={quickToggle} className="quantum-quick-toggle" aria-label={quickOpen ? 'Tutup akses cepat' : 'Buka akses cepat'} aria-expanded={quickOpen} aria-controls={quickOpen ? 'quantum-action-menu' : undefined} onClick={() => setQuickOpen(open => !open)}>{quickOpen ? '×' : '+'}</button>
+      </div>
       <Toast text={toast?.text ?? null} onUndo={toast?.undo} />
     </div>
   );
+}
+
+function getAtmosphere() {
+  const hour = new Date().getHours();
+  return hour >= 5 && hour < 10 ? 'morning' : hour >= 10 && hour < 16 ? 'day' : hour >= 16 && hour < 19 ? 'sunset' : 'night';
 }
