@@ -14,9 +14,9 @@
  * menyimpang >20% dari Atwater 4P+4K+9L ditandai keyakinan "rendah".
  */
 import { authorized, json } from '../lib/http.mjs';
-import { sanitizeAiComponents } from '../lib/food-search-core.mjs';
+import { extractText, sanitizeAiComponents } from '../lib/food-search-core.mjs';
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
 const MAX_IMAGE_B64 = 6_000_000; // ±4,5 MB gambar
 const MAX_TEXT = 600;
 
@@ -62,6 +62,7 @@ const SCHEMA = {
 
 export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'Gunakan POST.' });
+  if (process.env.AI_GEMINI_ZERO_COST_VERIFIED !== 'true') return json(503, { error: 'Fitur AI menunggu verifikasi kuota gratis oleh pengelola. Catat manual sementara.' });
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return json(503, { error: 'Fitur AI belum diaktifkan: GEMINI_API_KEY belum diisi di Netlify.' });
   if (!(await authorized(req))) return json(401, { error: 'Silakan masuk dulu untuk memakai fitur AI.' });
@@ -83,28 +84,35 @@ export default async (req) => {
   if (image) parts.push({ inline_data: { mime_type: image.mime, data: image.data } });
   parts.push({ text: text ? `Keterangan pengguna: ${text}` : 'Perkirakan isi foto ini.' });
 
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+  let r;
+  try {
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
+    signal: AbortSignal.timeout(25_000),
     headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       contents: [{ role: 'user', parts }],
       generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: SCHEMA },
     }),
-  });
+    });
+  } catch {
+    return json(502, { error: 'Koneksi ke Gemini gagal atau waktu habis. Coba lagi.' });
+  }
+  if (r.status === 404) return json(503, { error: 'Model Gemini belum tersedia untuk project API ini.' });
   if (r.status === 429) return json(429, { error: 'Kuota AI gratis sedang habis. Coba lagi beberapa menit lagi.' });
   if (!r.ok) {
-    console.error('Gemini error', r.status, (await r.text()).slice(0, 500));
+    console.error('Gemini error', r.status);
     return json(502, { error: 'Layanan AI sedang bermasalah. Coba lagi.' });
   }
-  const data = await r.json();
-  const raw = data?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
   let parsed;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(extractText(await r.json()));
   } catch {
     return json(502, { error: 'Jawaban AI tidak bisa dibaca. Coba lagi.' });
   }
   // Tidak ada 0 palsu: angka hilang/rusak = komponen dibuang (tidak ditampilkan & tidak dibagikan).
-  const items = sanitizeAiComponents(parsed?.items);
+  if (!Array.isArray(parsed?.items)) return json(502, { error: 'Format hasil Gemini tidak valid.' });
+  const items = sanitizeAiComponents(parsed.items);
+  if (items.length !== parsed.items.length) return json(502, { error: 'Sebagian hasil nutrisi tidak valid. Coba ulangi estimasi.' });
   return json(200, { items, summary: String(parsed?.summary ?? '').slice(0, 300) });
 };

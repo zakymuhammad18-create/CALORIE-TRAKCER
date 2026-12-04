@@ -247,7 +247,7 @@ describe('sumber grounding', () => {
 
 // ---------- Handler dengan fetch tiruan ----------
 
-const ENV = { GEMINI_API_KEY: 'test-key' };
+const ENV = { GEMINI_API_KEY: 'test-key', AI_GEMINI_ZERO_COST_VERIFIED: 'true', GEMINI_SEARCH_ENABLED: 'true', AI_GEMINI_SEARCH_ZERO_COST_VERIFIED: 'true' };
 const allow = async () => true;
 const quiet = () => undefined;
 

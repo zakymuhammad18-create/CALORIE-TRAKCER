@@ -73,9 +73,10 @@ export async function handleFoodSearch(req, env = process.env, deps = {}) {
   const fetchImpl = deps.fetch ?? globalThis.fetch;
   const authorize = deps.authorize ?? ((r) => authorized(r, env));
   const log = deps.log ?? ((...a) => console.error(...a));
-  const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = env.GEMINI_MODEL || 'gemini-4-hydrogen';
 
   if (req.method !== 'POST') return json(405, { error: ERR.method });
+  if (env.AI_GEMINI_ZERO_COST_VERIFIED !== 'true') return json(503, { error: 'Fitur AI menunggu verifikasi kuota gratis oleh pengelola. Gunakan database makanan sementara.' });
   const apiKey = env.GEMINI_API_KEY;
   if (!apiKey) return json(503, { error: ERR.noKey });
   if (!(await authorize(req))) return json(401, { error: ERR.auth });
@@ -93,7 +94,7 @@ export async function handleFoodSearch(req, env = process.env, deps = {}) {
   const started = Date.now();
 
   // 1) Grounded: Google Search.
-  const g = await callGemini(
+  const g = env.GEMINI_SEARCH_ENABLED === 'true' && env.AI_GEMINI_SEARCH_ZERO_COST_VERIFIED === 'true' ? await callGemini(
     fetchImpl,
     model,
     apiKey,
@@ -103,7 +104,7 @@ export async function handleFoodSearch(req, env = process.env, deps = {}) {
       generationConfig: { temperature: 0.1, ...thinking(model, 1024) },
     },
     GROUNDED_MS,
-  );
+  ) : { ok: false, status: 0, detail: 'grounding disabled' };
   if (g.ok) {
     const cand = g.data?.candidates?.[0];
     const meta = cand?.groundingMetadata;
@@ -127,7 +128,7 @@ export async function handleFoodSearch(req, env = process.env, deps = {}) {
       log('food-search: JSON grounded tak terbaca', cand?.finishReason ?? '');
     }
   } else {
-    log('food-search: grounded gagal', g.status, g.detail);
+    if (env.GEMINI_SEARCH_ENABLED === 'true') log('food-search: grounded gagal', g.status);
   }
 
   // 2) Cadangan: estimasi dekomposisi tanpa internet (responseSchema).
@@ -165,7 +166,7 @@ export async function handleFoodSearch(req, env = process.env, deps = {}) {
       log('food-search: JSON cadangan tak terbaca');
       return json(502, { error: 'Jawaban AI tidak bisa dibaca. Coba lagi.' });
     }
-    log('food-search: cadangan gagal', fb.status, fb.detail);
+    log('food-search: cadangan gagal', fb.status);
   }
 
   if (fb.status === 429 || (g.status === 429 && fb.status !== 504)) return json(429, { error: ERR.quota });
