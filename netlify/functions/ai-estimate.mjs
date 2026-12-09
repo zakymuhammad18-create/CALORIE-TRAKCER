@@ -16,7 +16,32 @@
 import { authorized, json } from '../lib/http.mjs';
 import { extractText, sanitizeAiComponents } from '../lib/food-search-core.mjs';
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
+// Guarded route candidate; no automatic provider or billing fallback.
+export function resolveGeminiTransport(env) {
+  const fail = (error, code) => ({ ok: false, error, code });
+  const route = env.AI_GEMINI_TRANSPORT || 'direct';
+  if (route === 'direct') {
+    if (env.AI_GEMINI_ZERO_COST_VERIFIED !== 'true') return fail('Fitur AI menunggu verifikasi kuota gratis oleh pengelola. Catat manual sementara.', 'DIRECT_FREE_TIER_UNVERIFIED');
+    if (!env.GEMINI_API_KEY) return fail('Fitur AI belum diaktifkan: GEMINI_API_KEY belum diisi di Netlify.', 'DIRECT_KEY_MISSING');
+    const model = env.GEMINI_MODEL || 'gemini-4-hydrogen';
+    if (!/^gemini-[a-z0-9][a-z0-9.-]{0,95}$/.test(model)) return fail('Model Gemini tidak valid.', 'MODEL_INVALID');
+    return { ok: true, route, model, apiKey: env.GEMINI_API_KEY, url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent` };
+  }
+  if (route !== 'netlify-managed') return fail('Konfigurasi jalur AI belum valid.', 'ROUTE_INVALID');
+  // Explicit candidate, never an automatic fallback. The operator must verify
+  // Free-plan hard cap, available hosting credits and app budget before enablement.
+  if (env.AI_NETLIFY_CREDIT_BUDGET_VERIFIED !== 'true') return fail('Fitur AI menunggu verifikasi anggaran kredit Netlify. Catat manual sementara.', 'NETLIFY_BUDGET_UNVERIFIED');
+  // Never reuse the personal Gemini key for the managed route.
+  const apiKey = env.NETLIFY_AI_GATEWAY_KEY;
+  const base = env.NETLIFY_AI_GATEWAY_URL || env.NETLIFY_AI_GATEWAY_BASE_URL;
+  if (!apiKey || !base) return fail('Jalur Gemini terkelola Netlify belum tersedia.', 'NETLIFY_RUNTIME_MISSING');
+  const match = /^https:\/\/([a-z0-9.-]+)(?::443)?(?:\/[a-z0-9._~/-]*)?$/i.exec(base);
+  // Conservative allowlist; if the runtime uses another hostname, fail closed.
+  if (!match || !/(^|\.)netlify\.com$/i.test(match[1])) return fail('Endpoint Gemini terkelola belum terverifikasi.', 'NETLIFY_ENDPOINT_UNVERIFIED');
+  const model = env.AI_NETLIFY_GEMINI_MODEL;
+  if (!model || !/^gemini-[a-z0-9][a-z0-9.-]{0,95}$/.test(model)) return fail('Model Gemini terkelola belum dikonfigurasi.', 'NETLIFY_MODEL_UNVERIFIED');
+  return { ok: true, route, model, apiKey, url: `${base.replace(/\/+$/, '')}/v1beta/models/${model}:generateContent` };
+}
 const MAX_IMAGE_B64 = 6_000_000; // ±4,5 MB gambar
 const MAX_TEXT = 600;
 
@@ -62,9 +87,9 @@ const SCHEMA = {
 
 export default async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'Gunakan POST.' });
-  if (process.env.AI_GEMINI_ZERO_COST_VERIFIED !== 'true') return json(503, { error: 'Fitur AI menunggu verifikasi kuota gratis oleh pengelola. Catat manual sementara.' });
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return json(503, { error: 'Fitur AI belum diaktifkan: GEMINI_API_KEY belum diisi di Netlify.' });
+  const transport = resolveGeminiTransport(process.env);
+  if (!transport.ok) return json(503, { error: transport.error, code: transport.code });
+  const { apiKey } = transport;
   if (!(await authorized(req))) return json(401, { error: 'Silakan masuk dulu untuk memakai fitur AI.' });
 
   let body;
@@ -86,20 +111,22 @@ export default async (req) => {
 
   let r;
   try {
-    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    r = await fetch(transport.url, {
     method: 'POST',
     signal: AbortSignal.timeout(25_000),
     headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
       contents: [{ role: 'user', parts }],
-      generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: SCHEMA },
+      generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: SCHEMA, ...(transport.route === 'netlify-managed' ? { maxOutputTokens: 2048 } : {}) },
     }),
     });
   } catch {
     return json(502, { error: 'Koneksi ke Gemini gagal atau waktu habis. Coba lagi.' });
   }
+  if (r.status === 402) return json(503, { error: 'Layanan AI memerlukan pembayaran atau kredit tidak tersedia. Tidak ada fallback berbayar.', code: 'AI_PAYMENT_REQUIRED' });
+  if (r.status === 401 || r.status === 403) return json(503, { error: 'Akses model atau kredensial AI belum valid.', code: 'AI_ACCESS_DENIED' });
   if (r.status === 404) return json(503, { error: 'Model Gemini belum tersedia untuk project API ini.' });
-  if (r.status === 429) return json(429, { error: 'Kuota AI gratis sedang habis. Coba lagi beberapa menit lagi.' });
+  if (r.status === 429) return json(429, { error: 'Batas permintaan atau kuota AI tercapai. Coba lagi setelah batas direset.', code: 'AI_RATE_LIMIT' });
   if (!r.ok) {
     console.error('Gemini error', r.status);
     return json(502, { error: 'Layanan AI sedang bermasalah. Coba lagi.' });
