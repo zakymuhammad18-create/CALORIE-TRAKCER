@@ -1,5 +1,5 @@
 import { supabase } from '../data/supabase';
-import { type Food, nutrientsFor, type Nutrients, search, type SearchIndex } from './foods';
+import { type Food, normalize, nutrientsFor, type Nutrients, search, type SearchIndex } from './foods';
 
 export interface AiItem extends Nutrients {
   name: string;
@@ -76,18 +76,39 @@ export function aiItemToFood(it: AiItem, i: number): Food {
   };
 }
 
-/**
- * Cari padanan di database untuk komponen AI. Hanya item per-gram dengan data
- * terpercaya (resmi / resep / makanan inti) supaya angka berat dari AI bisa
- * dikalikan dengan gizi per 100 g yang lebih akurat.
- */
+// Pencarian umum boleh toleran. Padanan gizi harus mempertahankan identitas bahan.
+function foodIdentity(label: string): string {
+  return normalize(label.replace(/\b\d+\s*(?:buah|butir|iris|potong|porsi)\b/gi, ' '))
+    .replace(/\btelor\b/g, 'telur')
+    .replace(/\bmie\b/g, 'mi')
+    .replace(/\bnasgor\b/g, 'nasi goreng')
+    .replace(/\b(?:digoreng|direbus|dikukus|dibakar|dipanggang)\b/g, word => word.slice(2))
+    .split(' ')
+    .filter(Boolean)
+    .sort()
+    .join(' ');
+}
+
 export function matchDatabase(index: SearchIndex, it: AiItem): { food: Food; n: Nutrients } | null {
-  for (const f of search(index, it.query || it.name, 8, [], { partial: false })) {
-    if (f.b !== it.unit || f.kcal === null) continue;
-    if (!(f.core || f.conf === 'A' || f.conf === 'B')) continue;
-    if (f.m) continue; // produk bermerek bukan padanan generik
+  const name = (it.name || it.query).replace(/\(\d+\s*(?:g|ml|buah|butir|iris|potong|porsi)\)/gi, '').trim();
+  const identity = foodIdentity(name);
+  if (!identity || !(it.grams > 0 && Number.isFinite(it.grams))) return null;
+
+  // Query AI bisa lebih umum dari nama, misalnya "bawang goreng".
+  // Alias hanya untuk pencarian kandidat, nama utama tetap wajib cocok.
+  const candidates = search(index, identity, 40, [], { partial: false, typo: false });
+  let best: { food: Food; n: Nutrients } | null = null;
+  let bestRank = 0;
+  for (const f of candidates) {
+    if (f.b !== it.unit || f.m || f.conf === 'AI' || f.conf === 'U') continue;
+    const rank = f.conf === 'A' ? 3 : f.conf === 'B' ? 2 : f.core ? 1 : 0;
+    if (rank <= bestRank || foodIdentity(f.n) !== identity) continue;
+    if (![f.kcal, f.p, f.c, f.f].every(v => v !== null && Number.isFinite(v) && v >= 0)) continue;
     const n = nutrientsFor(f, it.grams);
-    if (n) return { food: f, n };
+    if (n) {
+      best = { food: f, n };
+      bestRank = rank;
+    }
   }
-  return null;
+  return best;
 }
