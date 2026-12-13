@@ -1,11 +1,14 @@
 import { supabase } from '../data/supabase';
-import { type Food, normalize, nutrientsFor, type Nutrients, search, type SearchIndex } from './foods';
+import { type Food, normalize, nutrientsFor, type Nutrients, search, withAiBuffer, type SearchIndex } from './foods';
 
 export interface AiItem extends Nutrients {
   name: string;
   query: string;
   grams: number;
-  unit: 'g' | 'ml';
+  unit: 'g' | 'ml' | 'porsi';
+  source?: 'label';
+  servingSize?: number;
+  servings?: number;
   confidence: 'tinggi' | 'sedang' | 'rendah';
   note?: string;
 }
@@ -52,27 +55,34 @@ export async function estimateWithAi(input: { text?: string; image?: { mime: str
   return body;
 }
 
-/** Ubah komponen hasil AI menjadi Food sementara (gizi per 100 g/ml) agar bisa disesuaikan gramnya. */
+/** Hanya angka estimasi mendapat buffer. */
+export function aiNutrients(it: AiItem): Nutrients {
+  if (it.source !== 'label') return withAiBuffer(it);
+  return { kcal: it.kcal, p: it.p, c: it.c, f: it.f };
+}
+
 export function aiItemToFood(it: AiItem, i: number): Food {
-  const k = 100 / it.grams;
+  const label = it.source === 'label';
+  const k = (it.unit === 'porsi' ? 1 : 100) / it.grams;
+  const scaled = (v: number) => label ? v * k : Math.round(v * k * 10) / 10;
   return {
     id: `ai-${Date.now().toString(36)}-${i}`,
     n: it.name,
     m: null,
-    cat: 'Estimasi AI',
+    cat: label ? 'Label gizi' : 'Estimasi AI',
     b: it.unit,
-    kcal: Math.round(it.kcal * k * 10) / 10,
-    p: Math.round(it.p * k * 10) / 10,
-    c: Math.round(it.c * k * 10) / 10,
-    f: Math.round(it.f * k * 10) / 10,
-    conf: 'AI',
-    v: 'umum',
+    kcal: scaled(it.kcal),
+    p: scaled(it.p),
+    c: scaled(it.c),
+    f: scaled(it.f),
+    conf: label ? 'A' : 'AI',
+    v: label ? 'kemasan' : 'umum',
     s: [],
     d: it.unit === 'ml' ? 1 : 0,
     a: [],
     rec: 0,
-    sg: it.grams,
-    sl: `${Math.round(it.grams)} ${it.unit} (perkiraan AI)`,
+    sg: it.unit === 'porsi' ? undefined : (it.servingSize ?? it.grams),
+    sl: label ? (it.unit === 'porsi' ? '1 porsi (label)' : `1 sajian (${it.servingSize ?? it.grams} ${it.unit}, label)`) : `${Math.round(it.grams)} ${it.unit} (perkiraan AI)`,
   };
 }
 
@@ -90,6 +100,7 @@ function foodIdentity(label: string): string {
 }
 
 export function matchDatabase(index: SearchIndex, it: AiItem): { food: Food; n: Nutrients } | null {
+  if (it.source === 'label') return null;
   const name = (it.name || it.query).replace(/\(\d+\s*(?:g|ml|buah|butir|iris|potong|porsi)\)/gi, '').trim();
   const identity = foodIdentity(name);
   if (!identity || !(it.grams > 0 && Number.isFinite(it.grams))) return null;

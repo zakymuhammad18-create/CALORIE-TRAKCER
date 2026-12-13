@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { type LogEntry, MEAL_SLOTS, type MealSlot, slotForHour } from '../data/types';
-import { aiItemToFood, type AiResult, estimateWithAi, imageToPayload, matchDatabase } from '../lib/ai';
+import { aiItemToFood, aiNutrients, type AiResult, estimateWithAi, imageToPayload, matchDatabase } from '../lib/ai';
 import { uid } from '../lib/date';
-import { addN, type Food, fmt, type Nutrients, withAiBuffer, ZERO } from '../lib/foods';
+import { addN, type Food, fmt, type Nutrients, ZERO } from '../lib/foods';
 import type { AppApi } from './App';
 
 type Source = 'ai' | 'db';
@@ -31,7 +31,7 @@ export function AiPanel({ api, onPick, initialText = '', autoRun = false }: { ap
     () => (res?.items ?? []).map((it, i) => ({ it, i, food: aiItemToFood(it, i), match: matchDatabase(api.index, it) })),
     [res, api.index],
   );
-  const chosen = (r: (typeof rows)[number]): Nutrients => (src[r.i] === 'db' && r.match ? r.match.n : withAiBuffer(r.it));
+  const chosen = (r: (typeof rows)[number]): Nutrients => (src[r.i] === 'db' && r.match ? r.match.n : aiNutrients(r.it));
   const total = rows.filter((r) => !skip[r.i]).reduce((t, r) => addN(t, chosen(r)), ZERO);
 
   useEffect(() => {
@@ -63,6 +63,7 @@ export function AiPanel({ api, onPick, initialText = '', autoRun = false }: { ap
     for (const r of list) {
       const useDb = src[r.i] === 'db' && r.match;
       const n = chosen(r);
+      const roundLog = (v: number) => r.it.source === 'label' ? v : Math.round(v * 10) / 10;
       const e: LogEntry = {
         id: uid(), date: api.date, slot,
         foodId: useDb ? r.match!.food.id : r.food.id,
@@ -70,17 +71,17 @@ export function AiPanel({ api, onPick, initialText = '', autoRun = false }: { ap
         merchant: null,
         amount: r.it.grams,
         basis: r.it.unit,
-        portionLabel: `${Math.round(r.it.grams)} ${r.it.unit} (perkiraan AI)`,
+        portionLabel: r.it.source === 'label' ? `${fmt(r.it.grams)} ${r.it.unit} (label gizi)` : `${Math.round(r.it.grams)} ${r.it.unit} (perkiraan AI)`,
         extras: {},
-        kcal: Math.round(n.kcal * 10) / 10, p: Math.round(n.p * 10) / 10, c: Math.round(n.c * 10) / 10, f: Math.round(n.f * 10) / 10,
-        conf: useDb ? r.match!.food.conf : 'AI',
+        kcal: roundLog(n.kcal), p: roundLog(n.p), c: roundLog(n.c), f: roundLog(n.f),
+        conf: useDb ? r.match!.food.conf : r.food.conf,
         isDrink: r.it.unit === 'ml',
         createdAt: now,
       };
       await api.saveLog(e);
-      if (!useDb) api.shareFood({ ...r.food, cat: 'Dari pengguna (AI)' }, 'ai');
+      if (!useDb && !r.it.source) api.shareFood({ ...r.food, cat: 'Dari pengguna (AI)' }, 'ai');
     }
-    api.notify(`${list.length} item · ${Math.round(total.kcal)} kkal tercatat di ${MEAL_SLOTS.find((s) => s.id === slot)?.label}`);
+    api.notify(`${list.length} item · ${fmt(total.kcal, 2)} kkal tercatat di ${MEAL_SLOTS.find((s) => s.id === slot)?.label}`);
     setRes(null);
     setText('');
     setFile(null);
@@ -102,7 +103,7 @@ export function AiPanel({ api, onPick, initialText = '', autoRun = false }: { ap
           {EXAMPLES.map((x) => <button key={x} className="chip" onClick={() => setText(x)}>{x}</button>)}
         </div>
         <button className="btn primary" disabled={busy || (!text.trim() && !file)} onClick={run}>{busy ? 'AI sedang menghitung…' : 'Hitung dengan AI'}</button>
-        <p className="muted tiny">Foto & teks dikirim ke Google Gemini untuk dianalisis. Jangan sertakan info pribadi.</p>
+        <p className="muted tiny">Foto label perlu memuat takaran saji, kkal, protein, karbohidrat dan lemak. Foto & teks dikirim ke Google Gemini untuk dianalisis. Jangan sertakan info pribadi.</p>
         {err && <p className="err">{err}</p>}
       </div>
 
@@ -119,10 +120,10 @@ export function AiPanel({ api, onPick, initialText = '', autoRun = false }: { ap
                       <input type="checkbox" checked={!skip[r.i]} onChange={(e) => setSkip({ ...skip, [r.i]: !e.target.checked })} />
                       <b>{r.it.name}</b>
                     </label>
-                    <span className="ai-kcal"><b>{Math.round(n.kcal)}</b> kkal</span>
+                    <span className="ai-kcal"><b>{fmt(n.kcal, 2)}</b> kkal</span>
                   </div>
                   <small className="muted">
-                    ±{Math.round(r.it.grams)} {r.it.unit} · P {fmt(n.p)} · K {fmt(n.c)} · L {fmt(n.f)} g · keyakinan {r.it.confidence}
+                    {r.it.source === 'label' ? 'Label gizi · tanpa buffer · ' : src[r.i] === 'db' ? 'Database · ' : 'Estimasi + buffer · ±'}{fmt(r.it.grams)} {r.it.unit} · P {fmt(n.p, 2)} · K {fmt(n.c, 2)} · L {fmt(n.f, 2)} g · keyakinan {r.it.confidence}
                   </small>
                   {r.it.note && <small className="muted tiny">{r.it.note}</small>}
                   <div className="ai-actions">
@@ -140,9 +141,12 @@ export function AiPanel({ api, onPick, initialText = '', autoRun = false }: { ap
               );
             })}
           </ul>
-          <p className="muted tiny">Angka AI sudah termasuk buffer pengaman (+75–100 kkal untuk porsi makan, +25% untuk camilan) agar target tidak kebablasan.</p>
+          {rows.some(r => !skip[r.i] && !r.it.source && src[r.i] !== 'db') &&
+            <p className="muted tiny">Buffer hanya untuk estimasi per komponen (+25% di bawah 300 kkal, +75–100 kkal mulai 300 kkal).</p>}
+          {rows.some(r => !skip[r.i] && r.it.source === 'label') &&
+            <p className="muted tiny">Cocokkan angka dengan label dan jumlah sajian yang dimakan. Gunakan Ubah porsi untuk menyesuaikan.</p>}
           <div className="ai-total">
-            <div><b>{Math.round(total.kcal)} kkal</b> <small className="muted">P {fmt(total.p, 0)} · K {fmt(total.c, 0)} · L {fmt(total.f, 0)} g</small></div>
+            <div><b>{fmt(total.kcal, 2)} kkal</b> <small className="muted">P {fmt(total.p, 2)} · K {fmt(total.c, 2)} · L {fmt(total.f, 2)} g</small></div>
             <select value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)}>
               {MEAL_SLOTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </select>

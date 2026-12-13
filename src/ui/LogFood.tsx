@@ -403,7 +403,7 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
   );
   const [slot, setSlot] = useState<MealSlot>(entry?.slot ?? api.slotHint ?? slotForHour(new Date().getHours()));
   // "Isi piringmu": menu campur diurai per komponen. Catatan lama tanpa isi piring tetap memakai angka database.
-  const tpl = useMemo(() => matchPlate(food), [food]);
+  const tpl = useMemo(() => food.cat === 'Label gizi' ? null : matchPlate(food), [food]);
   const savedGrams = entry ? gramsFromExtras(entry.extras) : null;
   const [plateOn, setPlateOn] = useState<boolean>(!!tpl && (entry ? !!savedGrams : plateAutoOn(food)));
   const [grams, setGrams] = useState<Record<string, number>>(() => savedGrams ?? (tpl ? defaultGrams(tpl) : {}));
@@ -439,6 +439,7 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
         saveCustomFood: api.saveCustomFood,
         shareFood: api.shareFood,
       });
+      const roundLog = (v: number) => food.cat === 'Label gizi' ? Number(v.toFixed(6)) : Math.round(v * 10) / 10;
       const e: LogEntry = {
         id: entry?.id ?? uid(),
         date,
@@ -450,10 +451,10 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
         basis: usePlate ? 'porsi' : effFood.b,
         portionLabel,
         extras: { ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v > 0)), ...(usePlate ? gramsToExtras(grams) : {}) },
-        kcal: Math.round(total.kcal * 10) / 10,
-        p: Math.round(total.p * 10) / 10,
-        c: Math.round(total.c * 10) / 10,
-        f: Math.round(total.f * 10) / 10,
+        kcal: roundLog(total.kcal),
+        p: roundLog(total.p),
+        c: roundLog(total.c),
+        f: roundLog(total.f),
         conf: usePlate ? 'B' : needsManual ? 'U' : food.conf,
         isDrink: food.d === 1,
         createdAt: entry?.createdAt ?? new Date().toISOString(),
