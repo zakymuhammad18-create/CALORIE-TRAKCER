@@ -23,7 +23,7 @@ Penerus [NOURISH](https://github.com/zakymuhammad18-create/NOURISH) dengan mekan
   12.400+ variasi menu sehari-hari yang dihitung per komponen (lauk × cara masak × nasi, sayur, mi, nasi goreng,
   piring warteg, kopi/teh/boba per tingkat gula, jus, roti, sereal), 5.900+ bahan USDA, 7.100+ bahan BLS Jerman,
   dan 540 bahan IFCT India. Jika tidak ketemu, aplikasi otomatis mencari di Open Food Facts dan menawarkan hitung
-  dengan AI; makanan baru dari pengguna masuk database bersama.
+  dengan AI; pencatatan baru tidak menerbitkan makanan ke komunitas.
   Setiap item diberi label tingkat keyakinan (Data resmi / Dihitung dari resep / Estimasi / Estimasi AI). Pencarian
   memahami sebutan sehari-hari (“mekdi”, “nasgor”, “telor”). Produk yang belum ada bisa dicari online di
   Open Food Facts atau di-scan barcodenya, atau dibuat sendiri.
@@ -34,8 +34,13 @@ Penerus [NOURISH](https://github.com/zakymuhammad18-create/NOURISH) dengan mekan
   masuk rekomendasi); makro yang hilang dilengkapi dari sisa energi.
 - **Akun**: Supabase Auth (email + kata sandi), data per akun dengan Row Level Security.
   Tanpa konfigurasi Supabase, aplikasi berjalan dalam **mode lokal** (data di peramban).
-- **Buffer estimasi AI.** Semua nilai berlabel "Estimasi AI" otomatis ditambah buffer supaya tidak kekurangan hitung:
-  +25% bila di bawah 300 kkal, +75 sampai +100 kkal bila 300 kkal ke atas (makro ikut diskalakan).
+- **Label dan estimasi.** Angka label tidak dinaikkan. Buffer lama dimatikan untuk estimasi sampai
+  ada kalibrasi. Makro yang kosong tidak dianggap nol oleh kalkulator. Periksa hasil foto label
+  per sajian, lalu sesuaikan jumlah yang dikonsumsi. Untuk label tanpa gram/ml gunakan input manual per porsi.
+- **Catat tanpa masuk.** Jurnal makanan dan air terpisah di browser pribadi. Buka kembali dari
+  browser yang sama. Tidak tersinkron, tidak masuk antrean migrasi, dan bisa dibaca oleh pemakai
+  browser tersebut. Menghapus data situs juga menghapus jurnal. Katalog awal perlu koneksi.
+  AI, barcode dan pencarian online tidak tersedia pada jurnal ini.
 - **Target bisa diedit.** Target kalori dan target air harian bisa diisi sendiri (Profil, Beranda ✏️, Hidrasi),
   atau dikembalikan ke otomatis. Makro menyesuaikan target kalori.
 - **Puasa (Intermittent Fasting).** Pola 12:12 sampai OMAD 23:1, puasa 36/48/72 jam, atau atur sendiri
@@ -104,7 +109,7 @@ meningkatkan layanannya. Jangan unggah foto berisi data pribadi. Fitur AI tidak 
 | Diisi sendiri | Dimasukkan pengguna |
 
 Variasi menu sehari-hari (`scripts/composed-foods.mjs`) dihitung per komponen: gizi lauk matang per 100 g × berat
-porsi, ditambah minyak/tepung/saus sesuai cara masak, ditambah karbohidrat (mis. nasi 150 g). Label: Estimasi AI (+buffer).
+porsi, ditambah minyak/tepung/saus sesuai cara masak, ditambah karbohidrat (mis. nasi 150 g). Label: Estimasi AI.
 
 Sumber tambahan:
 - Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, CC BY 4.0. Not published by the

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MealSlot } from '../data/types';
 import { todayStr, uid } from '../lib/date';
-import { fmt, nutrientsFor, VENUE_LABEL } from '../lib/foods';
+import { fmt, completeNutrientsFor, VENUE_LABEL } from '../lib/foods';
 import { PERSONA, type Persona, type Profile } from '../lib/metabolic';
 import { msToNextRotation, recommend, type Suggestion } from '../lib/recommend';
 import type { AppApi } from './App';
@@ -16,7 +16,8 @@ export function SuggestionCard({ s, slot, api }: { s: Suggestion; slot: MealSlot
   const [done, setDone] = useState(false);
   async function logIt() {
     for (const it of s.items) {
-      const n = nutrientsFor(it.food, it.amount)!;
+      const n = completeNutrientsFor(it.food, it.amount);
+      if (!n) return api.notify('Gizi belum lengkap. Periksa makanan terlebih dahulu.');
       await api.saveLog({
         id: uid(), date: todayStr(), slot, foodId: it.food.id, name: it.food.n, merchant: it.food.m,
         amount: it.amount, basis: it.food.b, portionLabel: it.label, extras: {},

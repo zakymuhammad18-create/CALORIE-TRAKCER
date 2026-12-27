@@ -69,9 +69,9 @@ describe('webItemToFood', () => {
     expect(est.ref).toMatch(/^Estimasi AI dari fatsecret\.co\.id/);
   });
 
-  it('hasil AI otomatis dapat buffer, hasil resmi tidak', () => {
+  it('hasil AI dan resmi mempertahankan angka sumber', () => {
     const ai = webItemToFood(it0(), 'x')!;
-    expect(nutrientsFor(ai, 1)!.kcal).toBeGreaterThan(520);
+    expect(nutrientsFor(ai, 1)!.kcal).toBe(520);
     const a = webItemToFood(it0({ source: 'official', source_url: 'https://kfc.co.id' }), 'x')!;
     expect(nutrientsFor(a, 1)!.kcal).toBe(520);
   });

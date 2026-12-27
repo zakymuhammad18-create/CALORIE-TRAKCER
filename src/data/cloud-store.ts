@@ -23,7 +23,7 @@ export class CloudStore implements Store {
 
   async listLogs(from: string, to: string): Promise<LogEntry[]> {
     const rows = check(
-      await this.db.from('food_logs').select('*').gte('log_date', from).lte('log_date', to).order('created_at'),
+      await this.db.from('food_logs').select('*').eq('user_id', this.userId).gte('log_date', from).lte('log_date', to).order('created_at'),
     ) as Record<string, unknown>[];
     return rows.map((r) => ({
       id: r.id as string,
@@ -69,19 +69,19 @@ export class CloudStore implements Store {
       }),
     );
   }
-  async deleteLog(id: string) { check(await this.db.from('food_logs').delete().eq('id', id)); }
+  async deleteLog(id: string) { check(await this.db.from('food_logs').delete().eq('user_id', this.userId).eq('id', id)); }
 
   async listWater(from: string, to: string): Promise<WaterEntry[]> {
-    const rows = check(await this.db.from('water_logs').select('*').gte('log_date', from).lte('log_date', to).order('at')) as Record<string, unknown>[];
+    const rows = check(await this.db.from('water_logs').select('*').eq('user_id', this.userId).gte('log_date', from).lte('log_date', to).order('at')) as Record<string, unknown>[];
     return rows.map((r) => ({ id: r.id as string, date: r.log_date as string, ml: Number(r.ml), at: r.at as string }));
   }
   async addWater(e: WaterEntry) {
     check(await this.db.from('water_logs').insert({ id: e.id, user_id: this.userId, log_date: e.date, ml: e.ml, at: e.at }));
   }
-  async deleteWater(id: string) { check(await this.db.from('water_logs').delete().eq('id', id)); }
+  async deleteWater(id: string) { check(await this.db.from('water_logs').delete().eq('user_id', this.userId).eq('id', id)); }
 
   async listWeights(): Promise<WeightEntry[]> {
-    const rows = check(await this.db.from('weight_logs').select('*').order('log_date')) as Record<string, unknown>[];
+    const rows = check(await this.db.from('weight_logs').select('*').eq('user_id', this.userId).order('log_date')) as Record<string, unknown>[];
     return rows.map((r) => ({ id: r.id as string, date: r.log_date as string, kg: Number(r.kg) }));
   }
   async addWeight(e: WeightEntry) {
@@ -89,7 +89,7 @@ export class CloudStore implements Store {
   }
 
   async listCustomFoods(): Promise<Food[]> {
-    const rows = check(await this.db.from('custom_foods').select('data').order('created_at')) as { data: Food }[];
+    const rows = check(await this.db.from('custom_foods').select('data').eq('user_id', this.userId).order('created_at')) as { data: Food }[];
     return rows.map((r) => r.data);
   }
   async saveCustomFood(f: Food) {
@@ -97,11 +97,11 @@ export class CloudStore implements Store {
   }
 
   async listFavorites(): Promise<string[]> {
-    const rows = check(await this.db.from('favorites').select('food_id')) as { food_id: string }[];
+    const rows = check(await this.db.from('favorites').select('food_id').eq('user_id', this.userId)) as { food_id: string }[];
     return rows.map((r) => r.food_id);
   }
   async setFavorite(foodId: string, on: boolean) {
     if (on) check(await this.db.from('favorites').upsert({ user_id: this.userId, food_id: foodId }));
-    else check(await this.db.from('favorites').delete().eq('food_id', foodId));
+    else check(await this.db.from('favorites').delete().eq('user_id', this.userId).eq('food_id', foodId));
   }
 }

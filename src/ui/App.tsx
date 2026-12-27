@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CloudStore } from '../data/cloud-store';
-import { type CommunitySource, listCommunityFoods, shareFood } from '../data/community';
+import { listCommunityFoods } from '../data/community';
 import { LocalStore } from '../data/local-store';
 import { alreadyMigrated, localData, type LocalData, markMigrated, migrateToCloud } from '../data/migrate';
 import { supabase } from '../data/supabase';
 import type { LogEntry, MealSlot, Store, WaterEntry, WeightEntry } from '../data/types';
 import { addDays, todayStr, uid } from '../lib/date';
-import { buildIndex, type Food, loadFoods, normalize } from '../lib/foods';
+import { buildIndex, type Food, loadFoods } from '../lib/foods';
 import { computePlan, type Profile } from '../lib/metabolic';
-import { Auth, type Session } from './Auth';
+import { Auth, DeviceButton, type Session } from './Auth';
 import { Toast } from './components';
 import { NexusIcon } from './NexusIcon';
+import { DeviceDiary } from './DeviceDiary';
 import { Diary } from './Diary';
 import { Home } from './Home';
 import { LogFood } from './LogFood';
@@ -62,8 +63,6 @@ export interface AppApi {
   addWeight: (kg: number) => Promise<void>;
   saveProfile: (p: Profile) => Promise<void>;
   saveCustomFood: (f: Food) => Promise<void>;
-  /** Bagikan makanan baru ke database bersama (hanya mode akun, hanya nama yang belum ada). */
-  shareFood: (f: Food, source: CommunitySource) => void;
   canShare: boolean;
   toggleFavorite: (id: string) => Promise<void>;
   go: (t: Tab) => void;
@@ -80,6 +79,13 @@ function storeFor(s: Session): Store {
 }
 
 export function App() {
+  const [device, setDevice] = useState(false);
+  const openDevice = () => setDevice(true);
+  if (device) return <DeviceDiary onExit={() => setDevice(false)} />;
+  return <AccountApp openDevice={openDevice} />;
+}
+
+function AccountApp({ openDevice }: { openDevice: () => void }) {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
 
   useEffect(() => {
@@ -87,7 +93,7 @@ export function App() {
       supabase.auth.getSession().then(({ data }) => {
         const u = data.session?.user;
         setSession(u ? { mode: 'cloud', userId: u.id, email: u.email ?? '' } : null);
-      });
+      }).catch(() => setSession(null));
       const { data } = supabase.auth.onAuthStateChange((_e, s) => {
         const u = s?.user;
         setSession(u ? { mode: 'cloud', userId: u.id, email: u.email ?? '' } : null);
@@ -109,21 +115,27 @@ export function App() {
     setSession(null);
   }, []);
 
-  if (session === undefined) return <Splash text="Memuat…" />;
-  if (session === null) return <Auth onLocal={(s) => { localStorage.setItem('takaran/local-session', JSON.stringify(s)); setSession(s); }} />;
-  return <Main key={session.userId} session={session} signOut={signOut} />;
+  if (session === undefined) return <Splash openDevice={openDevice} text="Memuat…" />;
+  if (session === null) return <Auth openDevice={openDevice} onLocal={(s) => { localStorage.setItem('takaran/local-session', JSON.stringify(s)); setSession(s); }} />;
+  return <Main key={session.userId} session={session} openDevice={openDevice} signOut={signOut} />;
 }
 
-function Splash({ text }: { text: string }) {
+function Splash({ text, openDevice }: { text: string; openDevice?: () => void }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 4500);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <div className="splash">
       <div className="brand big">takaran<span>.</span></div>
       <p className="muted">{text}</p>
+      {openDevice && slow && <DeviceButton openDevice={openDevice} />}
     </div>
   );
 }
 
-function Main({ session, signOut }: { session: Session; signOut: () => Promise<void> }) {
+function Main({ session, signOut, openDevice }: { openDevice: () => void; session: Session; signOut: () => Promise<void> }) {
   const store = useMemo(() => storeFor(session), [session]);
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [baseFoods, setBaseFoods] = useState<Food[] | null>(null);
@@ -236,8 +248,8 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
   }, [baseFoods, custom, community]);
   const index = useMemo(() => buildIndex(foods), [foods]);
 
-  if (error) return <Splash text={`Terjadi kesalahan: ${error}`} />;
-  if (profile === undefined || baseFoods === null) return <Splash text="Menyiapkan database makanan…" />;
+  if (error) return <Splash openDevice={openDevice} text="Data akun belum bisa dimuat. Coba muat ulang atau buka catatan perangkat." />;
+  if (profile === undefined || baseFoods === null) return <Splash openDevice={openDevice} text="Menyiapkan database makanan…" />;
   if (profile === null && pendingLocal?.some((d) => d.profile)) {
     return <div className="page migrate-page"><div className="brand big">takaran<span>.</span></div>{migrateBanner}</div>;
   }
@@ -269,12 +281,6 @@ function Main({ session, signOut }: { session: Session; signOut: () => Promise<v
     saveProfile: async (p) => { await store.saveProfile(p); setProfile(p); notify('Profil & target disimpan'); },
     saveCustomFood: async (f) => { await store.saveCustomFood(f); setCustom(await store.listCustomFoods()); },
     canShare: session.mode === 'cloud',
-    shareFood: (f, source) => {
-      if (session.mode !== 'cloud' || f.kcal === null) return;
-      const key = `${normalize(f.n)}|${normalize(f.m ?? '')}`;
-      if (foods.some((x) => x.id !== f.id && `${normalize(x.n)}|${normalize(x.m ?? '')}` === key)) return;
-      void shareFood(f, source).then(() => setCommunity((c) => [{ ...f, id: `c-${f.id}`.slice(0, 80), src: 'community', rec: 0 }, ...c]));
-    },
     toggleFavorite: async (id) => {
       const on = !favorites.has(id);
       await store.setFavorite(id, on);

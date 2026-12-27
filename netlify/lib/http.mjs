@@ -21,11 +21,11 @@ export async function authorized(req, env = process.env) {
     env.VITE_SUPABASE_PUBLISHABLE_KEY ||
     env.VITE_SUPABASE_ANON_KEY ||
     'sb_publishable_K67DNu9y1WMkZKxxXqaXew_k2a2qV2X';
-  if (!url || !key) return true; // mode lokal tanpa akun
-  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!url || !key) return false;
+  const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('authorization') || '')?.[1];
   if (!token) return false;
   try {
-    const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, authorization: `Bearer ${token}` } });
+    const r = await fetch(`${url}/auth/v1/user`, { signal: AbortSignal.timeout(5000), headers: { apikey: key, authorization: `Bearer ${token}` } });
     return r.ok;
   } catch {
     return false;

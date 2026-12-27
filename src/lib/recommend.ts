@@ -15,7 +15,7 @@
  */
 import type { LogEntry, MealSlot } from '../data/types';
 import { MEAL_SLOTS, slotForHour } from '../data/types';
-import { type Food, type Nutrients, type Slot, type Venue, addN, looksNonHalal, nutrientsFor, ZERO } from './foods';
+import { type Food, type Nutrients, type Slot, type Venue, addN, looksNonHalal, completeNutrientsFor, ZERO } from './foods';
 import type { Persona, Plan, Profile } from './metabolic';
 
 export interface Suggestion {
@@ -115,13 +115,14 @@ function fitAmount(f: Food, budget: number, allowDouble: boolean): { amount: num
   if (fixed) {
     // Porsi gerai/kemasan tidak bisa "dikurangi 25%": tawarkan 1 porsi (atau 2 saat bulking).
     const base = f.b === 'porsi' ? 1 : (f.sg ?? 100);
-    const one = nutrientsFor(f, base)!.kcal;
+    const one = completeNutrientsFor(f, base)?.kcal;
+    if (!one) return null;
     if (one > budget * 1.25 || one < budget * 0.35) return null;
     if (allowDouble && one * 2 <= budget * 1.1) return { amount: base * 2, label: `2 × ${f.sl}` };
     return { amount: base, label: f.sl };
   }
   const base = f.u?.[0]?.g ?? f.sg ?? 100;
-  const perBase = nutrientsFor(f, base)!.kcal;
+  const perBase = completeNutrientsFor(f, base)?.kcal ?? 0;
   if (perBase <= 0) return null;
   let k = Math.round((budget / perBase) * 4) / 4;
   k = Math.min(f.core ? 2 : 1.5, Math.max(0.5, k));
@@ -186,8 +187,8 @@ function buildCombos(slot: MealSlot, budget: number, byId: Map<string, Food>): S
   const out: Suggestion[] = [];
   for (const combo of COMBOS[FOOD_SLOT[slot]]) {
     const parts = combo.parts.map(([id, g]) => ({ food: byId.get(id), g })).filter((x): x is { food: Food; g: number } => !!x.food);
-    if (parts.length !== combo.parts.length) continue;
-    const baseKcal = parts.reduce((s, x) => s + nutrientsFor(x.food, x.g)!.kcal, 0);
+    if (parts.length !== combo.parts.length || parts.some(x => !completeNutrientsFor(x.food, x.g))) continue;
+    const baseKcal = parts.reduce((s, x) => s + completeNutrientsFor(x.food, x.g)!.kcal, 0);
     // Skala karbohidrat/pokok dulu agar protein tetap.
     let k = Math.round((budget / baseKcal) * 4) / 4;
     k = Math.min(2, Math.max(0.5, k));
@@ -196,7 +197,7 @@ function buildCombos(slot: MealSlot, budget: number, byId: Map<string, Food>): S
       const amount = Math.round(x.g * scale);
       return { food: x.food, amount, label: `${amount} ${x.food.b}` };
     });
-    const total = items.reduce((t, it) => addN(t, nutrientsFor(it.food, it.amount)!), ZERO);
+    const total = items.reduce((t, it) => addN(t, completeNutrientsFor(it.food, it.amount)!), ZERO);
     out.push({
       key: `combo:${combo.title}`,
       title: combo.title,
@@ -246,7 +247,8 @@ export function recommend(input: RecommendInput): SlotRecommendation[] {
         if (!eligible(f, s.id, ctx)) continue;
         const a = fitAmount(f, target, profile.goal === 'bulking' && (s.id === 'siang' || s.id === 'malam'));
         if (!a) continue;
-        const n = nutrientsFor(f, a.amount)!;
+        const n = completeNutrientsFor(f, a.amount);
+        if (!n) continue;
         cand.push({
           score: score(f, n, target, ctx),
           sug: {

@@ -120,7 +120,7 @@ export function isWebFood(f: Pick<Food, 'id'>): boolean {
 }
 
 /**
- * Boleh dibagikan ke `community_foods` (api.shareFood(food, 'ai'))? Hanya estimasi AI tanpa
+ * Klasifikasi sumber lama, bukan izin publikasi. Hanya estimasi AI tanpa
  * Google Search. Hasil grounded tidak boleh disalin/dibagikan ke pengguna lain menurut
  * ketentuan Gemini API (Grounding with Google Search) — butuh keputusan pemilik bila ingin diubah.
  */
@@ -152,7 +152,7 @@ function sourceHost(it: WebItem): string | null {
 /**
  * Ubah item server menjadi Food (b = 'porsi', gizi per 1 porsi). Murni, tanpa I/O.
  * null bila datanya rusak (nama kosong, angka hilang/negatif, kcal <= 0 atau > 3000).
- * conf 'A' HANYA bila source 'official' DAN ada source_url; selain itu 'AI' (otomatis dapat buffer).
+ * conf 'A' HANYA bila source 'official' DAN ada source_url; selain itu 'AI'.
  */
 export function webItemToFood(it: WebItem, query: string): Food | null {
   if (!it || typeof it !== 'object') return null;

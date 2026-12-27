@@ -3,7 +3,7 @@ import { searchCommunity } from '../data/community';
 import { type LogEntry, MEAL_SLOTS, type MealSlot, slotForHour } from '../data/types';
 import { todayStr, uid } from '../lib/date';
 import {
-  addN, type Basis, EXTRAS, extraNutrients, type Food, fmt, normalize, nutrientsFor, portionOptions, searchDetailed,
+  addN, type Basis, EXTRAS, extraNutrients, type Food, fmt, normalize, nutrientsFor, completeNutrientsFor, readLabelNumber, portionOptions, searchDetailed,
   type SearchResult, VENUE_LABEL, ZERO,
 } from '../lib/foods';
 import { lookupBarcodeDetailed, searchOffDetailed } from '../lib/off';
@@ -16,15 +16,20 @@ import {
   type PlateComponent, type PlateTemplate, plateLabel, plateTotal,
 } from '../lib/plates';
 import { searchWeb, type WebSource } from '../lib/websearch';
+import type { AiItem } from '../lib/ai';
 import { AiPanel } from './AiLog';
 import type { AppApi } from './App';
 import { ConfBadge, Sheet } from './components';
+
+export type LogApi = Pick<AppApi, 'index' | 'foods' | 'date' | 'logs' | 'favorites' | 'recentIds' |
+  'saveLog' | 'saveCustomFood' | 'toggleFavorite' | 'notify' | 'slotHint' | 'canShare'> & { plan?: AppApi['plan'] };
 
 type View = 'cari' | 'ai' | 'terakhir' | 'favorit' | 'buat';
 
 const NO_RESULT: SearchResult = { items: [], exact: 0, corrected: 0, partial: 0, corrections: [] };
 
-export function LogFood({ api }: { api: AppApi }) {
+export function LogFood({ api }: { api: LogApi }) {
+  const [label, setLabel] = useState<AiItem | null>(null);
   const [q, setQ] = useState('');
   const [view, setView] = useState<View>('cari');
   const [picked, setPicked] = useState<Food | null>(null);
@@ -35,7 +40,7 @@ export function LogFood({ api }: { api: AppApi }) {
   const qKey = normalize(q);
   const online = useOnlineSearch(q, api.canShare);
 
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => { if (api.canShare) inputRef.current?.focus(); }, [api.canShare]);
 
   const found = useMemo(
     () => (q.trim().length >= 2 ? searchDetailed(api.index, q, 60, api.recentIds) : NO_RESULT),
@@ -50,6 +55,7 @@ export function LogFood({ api }: { api: AppApi }) {
   // Gemini tidak habis untuk ketikan setengah jadi. Tombol "Cari online" / "Cari" per sumber selalu ada.
   const { run } = online;
   useEffect(() => {
+    if (!api.canShare) return;
     const plan = autoPlan({ view, q, exact: found.exact, corrected: found.corrected, canShare: api.canShare });
     const timers: number[] = [];
     if (plan.community || plan.off) {
@@ -81,22 +87,22 @@ export function LogFood({ api }: { api: AppApi }) {
 
       <div className="search-bar">
         <span>🔍</span>
-        <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); setView('cari'); }} placeholder="mis. nasi goreng, ayam geprek, kopi susu gula aren, mekdi…" aria-label="Cari makanan atau minuman" />
+        <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); setLabel(null); setView('cari'); }} placeholder="mis. nasi goreng, ayam geprek, kopi susu gula aren, mekdi…" aria-label="Cari makanan atau minuman" />
         {q && <button className="icon-btn" onClick={() => setQ('')} aria-label="Hapus">✕</button>}
-        <button className="icon-btn" onClick={() => setView('ai')} title="Foto / teks AI" aria-label="Foto atau teks AI">📷</button>
-        <button className="icon-btn" onClick={() => setScan(true)} title="Scan barcode" aria-label="Scan barcode">▥</button>
+        {api.canShare && <button className="icon-btn" onClick={() => setView('ai')} title="Foto / teks AI" aria-label="Foto atau teks AI">📷</button>}
+        {api.canShare && <button className="icon-btn" onClick={() => setScan(true)} title="Scan barcode" aria-label="Scan barcode">▥</button>}
       </div>
 
       <div className="tabs">
-        {([['cari', 'Hasil cari'], ['ai', '✨ Foto / teks AI'], ['terakhir', 'Terakhir'], ['favorit', 'Favorit'], ['buat', '+ Buat sendiri']] as [View, string][]).map(([k, l]) => (
-          <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>
+        {([['cari', 'Hasil cari'], ['ai', '✨ Foto / teks AI'], ['terakhir', 'Terakhir'], ['favorit', 'Favorit'], ['buat', '+ Buat sendiri']] as [View, string][]).filter(([k]) => k !== 'ai' || api.canShare).map(([k, l]) => (
+          <button key={k} className={view === k ? 'on' : ''} onClick={() => { if (k !== 'buat') setLabel(null); setView(k); }}>{l}</button>
         ))}
       </div>
 
-      {view === 'ai' ? (
-        <AiPanel key={aiSeed.n} api={api} onPick={setPicked} initialText={aiSeed.text} autoRun={aiSeed.auto} />
+      {view === 'ai' && api.canShare ? (
+        <AiPanel key={aiSeed.n} onLabel={it => { setLabel(it); setView('buat'); setAiSeed({ n: aiSeed.n + 1, text: '', auto: false }); }} api={api} onPick={setPicked} initialText={aiSeed.text} autoRun={aiSeed.auto} />
       ) : view === 'buat' ? (
-        <CustomFoodForm initialName={q} canShare={api.canShare} onSave={async (f, share) => { await api.saveCustomFood(f); if (share) api.shareFood(f, 'user'); setPicked(f); setView('cari'); }} />
+        <CustomFoodForm label={label} initialName={q} onSave={async (f) => { await api.saveCustomFood(f); setLabel(null); setPicked(f); setView('cari'); }} />
       ) : isSearch ? (
         <>
           {typed.length < 2 && <p className="muted">Ketik minimal 2 huruf. Bisa pakai sebutan sehari-hari seperti “mekdi”, “nasgor”, “es teh”.</p>}
@@ -106,7 +112,7 @@ export function LogFood({ api }: { api: AppApi }) {
             </p>
           )}
           {typed.length >= 2 && found.items.length === 0 && (
-            <p className="muted small">Belum ketemu “{typed}” di database. {typed.length >= 3 ? 'Kami cari online di bawah.' : 'Coba ejaan lain atau cari online.'}</p>
+            <p className="muted small">Belum ketemu “{typed}” di database. {!api.canShare ? 'Pilih + Buat sendiri untuk memasukkan angka pada label.' : typed.length >= 3 ? 'Kami cari online di bawah.' : 'Coba ejaan lain atau cari online.'}</p>
           )}
           {main.length > 0 && (
             <ul className="food-list">
@@ -121,7 +127,7 @@ export function LogFood({ api }: { api: AppApi }) {
               </ul>
             </>
           )}
-          {typed.length >= 2 && (
+          {api.canShare && typed.length >= 2 && (
             <div className="online-box">
               <OnlineResults key={qKey} api={api} q={typed} local={found.items} online={online} onPick={setPicked} />
               <button className="btn soft ai-ask" onClick={() => askAi(q)}>✨ Tidak ada yang pas? Hitung “{typed}” dengan AI</button>
@@ -195,7 +201,7 @@ function useOnlineSearch(q: string, canShare: boolean): OnlineSearch {
     started.current[src] = key;
     const put = (v: SrcState) =>
       setStore((o) => ({ key, src: { ...(o.key === key ? o.src : ONLINE_IDLE), [src]: v } }));
-    if (src !== 'off' && !canShare) {
+    if (!canShare) {
       // Mode lokal: web butuh login (401), komunitas khusus akun → tidak dipanggil.
       if (src === 'web') put({ s: 'login' });
       return;
@@ -235,7 +241,7 @@ const SRC_META: Record<OnlineSourceId, { icon: string; title: string; loading: s
 const SHOW_FIRST = 5;
 
 function OnlineResults({ api, q, local, online, onPick }: {
-  api: AppApi; q: string; local: Food[]; online: OnlineSearch; onPick: (f: Food) => void;
+  api: LogApi; q: string; local: Food[]; online: OnlineSearch; onPick: (f: Food) => void;
 }) {
   const { state, run } = online;
   const [more, setMore] = useState<Partial<Record<OnlineSourceId, boolean>>>({});
@@ -384,7 +390,7 @@ function FoodRow({ f, fav, onPick, tag }: { f: Food; fav: boolean; onPick: () =>
 }
 
 /** Detail + form jumlah. Dipakai juga untuk menyunting catatan (entry). */
-export function FoodSheet({ api, food, entry, onClose }: { api: AppApi; food: Food | null; entry?: LogEntry; onClose: () => void }) {
+export function FoodSheet({ api, food, entry, onClose }: { api: LogApi; food: Food | null; entry?: LogEntry; onClose: () => void }) {
   const open = food !== null;
   return (
     <Sheet open={open} onClose={onClose} title={entry ? 'Ubah catatan' : 'Tambah ke catatan'}>
@@ -393,7 +399,7 @@ export function FoodSheet({ api, food, entry, onClose }: { api: AppApi; food: Fo
   );
 }
 
-function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry?: LogEntry; onDone: () => void }) {
+function FoodForm({ api, food, entry, onDone }: { api: LogApi; food: Food; entry?: LogEntry; onDone: () => void }) {
   const opts = portionOptions(food);
   const [optId, setOptId] = useState<string>(entry ? 'custom' : opts[0]!.id);
   const [count, setCount] = useState(entry ? 1 : 1);
@@ -405,7 +411,7 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
   // "Isi piringmu": menu campur diurai per komponen. Catatan lama tanpa isi piring tetap memakai angka database.
   const tpl = useMemo(() => matchPlate(food), [food]);
   const savedGrams = entry ? gramsFromExtras(entry.extras) : null;
-  const [plateOn, setPlateOn] = useState<boolean>(!!tpl && (entry ? !!savedGrams : plateAutoOn(food)));
+  const [plateOn, setPlateOn] = useState<boolean>(!!tpl && (entry ? !!savedGrams : food.conf !== 'AI' && food.conf !== 'U' && plateAutoOn(food)));
   const [grams, setGrams] = useState<Record<string, number>>(() => savedGrams ?? (tpl ? defaultGrams(tpl) : {}));
   const [date, setDate] = useState(entry?.date ?? api.date);
   const [manual, setManual] = useState({ kcal: '', p: '', c: '', f: '' });
@@ -413,31 +419,31 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
   const [busy, setBusy] = useState(false);
 
   const usePlate = !!tpl && plateOn;
-  const needsManual = food.kcal === null && !usePlate;
+  const [saveError, setSaveError] = useState('');
+  const needsManual = !usePlate && !completeNutrientsFor(food, 1);
   const opt = opts.find((o) => o.id === optId);
   const amount = optId === 'custom' ? Number(custom.replace(',', '.')) : (opt?.amount ?? 0) * count;
   const effFood: Food = needsManual
-    ? { ...food, b: 'porsi', kcal: Number(manual.kcal) || null, p: Number(manual.p) || 0, c: Number(manual.c) || 0, f: Number(manual.f) || 0 }
+    ? { ...food, b: 'porsi', kcal: readLabelNumber(manual.kcal), p: readLabelNumber(manual.p), c: readLabelNumber(manual.c), f: readLabelNumber(manual.f) }
     : food;
   const effAmount = needsManual ? count : amount;
-  const main = usePlate ? plateTotal(tpl!, grams) : nutrientsFor(effFood, effAmount);
+  const main = usePlate ? plateTotal(tpl!, grams) : completeNutrientsFor(effFood, effAmount);
   const extraTotal = Object.entries(extras).reduce((t, [id, qty]) => addN(t, extraNutrients(id, qty)), ZERO);
-  const total = main ? addN(main, extraTotal) : null;
+  const sum = main ? addN(main, extraTotal) : null;
+  const total = sum && sum.kcal <= 20000 && Object.values(sum).every(v => Number.isFinite(v) && v >= 0) ? sum : null;
   const portionLabel = usePlate ? plateLabel(tpl!, grams) : needsManual
     ? `${count} porsi (diisi manual)`
     : optId === 'custom' ? `${fmt(amount)} ${food.b === 'porsi' ? 'porsi' : food.b}` : `${count > 1 ? `${count} × ` : ''}${opt?.label ?? ''}`;
 
   async function save() {
-    if (!total) return;
+    if (!total || busy || !date || date > todayStr()) return;
+    setSaveError('');
     setBusy(true);
     try {
-      // OFF & estimasi web (web-e-) disimpan + dibagikan ('off' / 'ai'). Hasil grounded (web-g-) TIDAK:
-      // ketentuan Gemini grounding melarang menyalin/membagikannya; cukup tercatat di catatan makan ini.
-      // Gagal menyimpan salinan (mis. id sama sudah milik pengguna lain) tidak menggagalkan pencatatan.
+      // A private copy only. No publishing from the diary.
       await rememberOnlineFood(food, {
         isKnown: (id) => api.foods.some((f) => f.id === id),
         saveCustomFood: api.saveCustomFood,
-        shareFood: api.shareFood,
       });
       const e: LogEntry = {
         id: entry?.id ?? uid(),
@@ -461,6 +467,8 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
       await api.saveLog(e);
       api.notify(`${food.n} · ${Math.round(e.kcal)} kkal tercatat di ${MEAL_SLOTS.find((s) => s.id === slot)?.label}`);
       onDone();
+    } catch {
+      setSaveError('Penyimpanan belum terkonfirmasi. Periksa catatan, koneksi atau ruang perangkat sebelum mencoba lagi.');
     } finally {
       setBusy(false);
     }
@@ -488,11 +496,11 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
           onOff={() => setPlateOn(false)} />
       ) : needsManual ? (
         <div className="manual">
-          <p className="warn small">Gizi makanan ini belum tersedia. Isi dari label kemasan atau info gerai (per 1 porsi):</p>
+          <p className="warn small">Data belum lengkap. Isi keempat angka per porsi sesuai label atau info gerai. Masukkan 0 hanya jika tercantum.</p>
           <div className="grid4">
             {(['kcal', 'p', 'c', 'f'] as const).map((k) => (
               <label key={k}>{k === 'kcal' ? 'Kalori' : k === 'p' ? 'Protein g' : k === 'c' ? 'Karbo g' : 'Lemak g'}
-                <input type="number" inputMode="decimal" value={manual[k]} onChange={(e) => setManual({ ...manual, [k]: e.target.value })} />
+                <input type="number" min="0" step="any" inputMode="decimal" value={manual[k]} onChange={(e) => setManual({ ...manual, [k]: e.target.value })} />
               </label>
             ))}
           </div>
@@ -543,9 +551,10 @@ function FoodForm({ api, food, entry, onDone }: { api: AppApi; food: Food; entry
           </>
         ) : <p className="muted">Isi jumlah yang valid.</p>}
       </div>
-      {total && <p className="muted tiny">Sisa setelah ini: {Math.round(api.plan.targetKcal - api.logs.filter((l) => l.id !== entry?.id).reduce((s, l) => s + l.kcal, 0) - total.kcal).toLocaleString('id-ID')} kkal (hari ini)</p>}
+      {total && api.plan && date === api.date && <p className="muted tiny">Sisa setelah ini: {Math.round(api.plan.targetKcal - api.logs.filter((l) => l.id !== entry?.id).reduce((s, l) => s + l.kcal, 0) - total.kcal).toLocaleString('id-ID')} kkal pada tanggal ini</p>}
 
-      <button className="btn primary block" disabled={!total || busy} onClick={save}>{busy ? 'Menyimpan…' : entry ? 'Simpan perubahan' : 'Tambah ke catatan'}</button>
+      {saveError && <p className="err" role="alert">{saveError}</p>}
+      <button className="btn primary block" disabled={!total || busy || !date || date > todayStr()} onClick={save}>{busy ? 'Menyimpan…' : entry ? 'Simpan perubahan' : 'Tambah ke catatan'}</button>
     </div>
   );
 }
@@ -563,24 +572,41 @@ export function Stepper({ label, value, step, min, onChange, hint }: { label: st
   );
 }
 
-function CustomFoodForm({ initialName, canShare, onSave }: { initialName: string; canShare: boolean; onSave: (f: Food, share: boolean) => Promise<void> }) {
-  const [v, setV] = useState({ n: initialName, m: '', b: 'porsi' as Basis, sg: '', kcal: '', p: '', c: '', f: '' });
-  const [share, setShare] = useState(true);
-  const ok = v.n.trim() && Number(v.kcal) > 0 && (v.b === 'porsi' || Number(v.sg) > 0);
+function CustomFoodForm({ initialName, label, onSave }: { initialName: string; label: AiItem | null; onSave: (f: Food) => Promise<void> }) {
+  const [v, setV] = useState(label ? {
+    n: label.name, m: '', b: label.unit as Basis, sg: String(label.grams), kcal: String(label.kcal),
+    p: String(label.p), c: String(label.c), f: String(label.f),
+  } : { n: initialName, m: '', b: 'porsi' as Basis, sg: '', kcal: '', p: '', c: '', f: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const size = v.b === 'porsi' ? 1 : readLabelNumber(v.sg);
+  const per = v.b === 'porsi' ? 1 : size && size > 0 ? 100 / size : 0;
+  const ok = v.n.trim() && per > 0 && [v.kcal, v.p, v.c, v.f].every(x => {
+    const n = readLabelNumber(x);
+    return n !== null && Number.isFinite(n * per);
+  });
   return (
     <form className="card" onSubmit={async (e) => {
       e.preventDefault();
-      if (!ok) return;
-      const per = v.b === 'porsi' ? 1 : 100 / Number(v.sg);
-      await onSave({
-        id: `u-${uid()}`, n: v.n.trim(), m: v.m.trim() || null, cat: 'Buatan sendiri', b: v.b,
-        kcal: Number(v.kcal) * per, p: (Number(v.p) || 0) * per, c: (Number(v.c) || 0) * per, f: (Number(v.f) || 0) * per,
-        conf: 'U', v: 'umum', s: ['utama', 'snack'], d: v.b === 'ml' ? 1 : 0, a: [], rec: 0,
-        sg: v.b === 'porsi' ? undefined : Number(v.sg), sl: v.b === 'porsi' ? '1 porsi' : `1 sajian (${v.sg} ${v.b})`, custom: 1,
-      }, canShare && share);
+      if (!ok || saving) return;
+      setSaving(true);
+      setError('');
+      try {
+        await onSave({
+          id: `u-${uid()}`, n: v.n.trim(), m: v.m.trim() || null, cat: label ? 'Label diperiksa pengguna' : 'Buatan sendiri', b: v.b,
+          kcal: readLabelNumber(v.kcal)! * per, p: readLabelNumber(v.p)! * per, c: readLabelNumber(v.c)! * per, f: readLabelNumber(v.f)! * per,
+          conf: 'U', v: 'umum', s: ['utama', 'snack'], d: v.b === 'ml' ? 1 : 0, a: [], rec: 0,
+          sg: v.b === 'porsi' ? undefined : size!, sl: v.b === 'porsi' ? '1 porsi' : `1 sajian (${v.sg} ${v.b})`, custom: 1,
+        });
+      } catch {
+        setError('Makanan belum tersimpan. Periksa koneksi atau ruang perangkat.');
+      } finally {
+        setSaving(false);
+      }
     }}>
-      <h3>Buat makanan sendiri</h3>
-      <p className="muted small">Isi dari label kemasan atau info gizi gerai. Tersimpan di akunmu dan muncul di pencarian.</p>
+      <h3>{label ? 'Periksa hasil baca label' : 'Buat makanan sendiri'}</h3>
+      {label && <p className="warn small">AI bisa salah membaca. Cocokkan setiap angka dan satuan dengan kemasan, lalu atur jumlah yang dimakan di langkah berikutnya.</p>}
+      <p className="muted small">Isi data per sajian dari label atau info gerai. Gunakan 0 hanya jika tertulis. Tanpa tambahan kalori dan tidak dibagikan ke komunitas.</p>
       <div className="grid2">
         <label className="span2">Nama<input required value={v.n} onChange={(e) => setV({ ...v, n: e.target.value })} /></label>
         <label className="span2">Merek / gerai (opsional)<input value={v.m} onChange={(e) => setV({ ...v, m: e.target.value })} /></label>
@@ -589,18 +615,16 @@ function CustomFoodForm({ initialName, canShare, onSave }: { initialName: string
             <option value="porsi">Per porsi</option><option value="g">Per sajian (gram)</option><option value="ml">Per sajian (ml)</option>
           </select>
         </label>
-        {v.b !== 'porsi' && <label>Berat sajian ({v.b})<input type="number" inputMode="decimal" value={v.sg} onChange={(e) => setV({ ...v, sg: e.target.value })} /></label>}
+        {v.b !== 'porsi' && <label>Ukuran sajian ({v.b})<input type="number" min="0" step="any" inputMode="decimal" value={v.sg} onChange={(e) => setV({ ...v, sg: e.target.value })} /></label>}
       </div>
       <div className="grid4">
-        <label>Kalori<input type="number" inputMode="decimal" required value={v.kcal} onChange={(e) => setV({ ...v, kcal: e.target.value })} /></label>
-        <label>Protein g<input type="number" inputMode="decimal" value={v.p} onChange={(e) => setV({ ...v, p: e.target.value })} /></label>
-        <label>Karbo g<input type="number" inputMode="decimal" value={v.c} onChange={(e) => setV({ ...v, c: e.target.value })} /></label>
-        <label>Lemak g<input type="number" inputMode="decimal" value={v.f} onChange={(e) => setV({ ...v, f: e.target.value })} /></label>
+        <label>Kalori<input type="number" min="0" step="any" inputMode="decimal" required value={v.kcal} onChange={(e) => setV({ ...v, kcal: e.target.value })} /></label>
+        <label>Protein g<input required type="number" min="0" step="any" inputMode="decimal" value={v.p} onChange={(e) => setV({ ...v, p: e.target.value })} /></label>
+        <label>Karbo g<input required type="number" min="0" step="any" inputMode="decimal" value={v.c} onChange={(e) => setV({ ...v, c: e.target.value })} /></label>
+        <label>Lemak g<input required type="number" min="0" step="any" inputMode="decimal" value={v.f} onChange={(e) => setV({ ...v, f: e.target.value })} /></label>
       </div>
-      {canShare && (
-        <label className="check small"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Bagikan ke database bersama agar pengguna lain bisa menemukannya</label>
-      )}
-      <button className="btn primary" disabled={!ok}>Simpan & catat</button>
+      {error && <p role="alert" className="err">{error}</p>}
+      <button className="btn primary" disabled={!ok || saving}>{saving ? 'Menyimpan…' : 'Simpan & atur porsi'}</button>
     </form>
   );
 }
@@ -631,7 +655,7 @@ function BarcodeSheet({ open, onClose, onFound }: { open: boolean; onClose: () =
     (async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if (!videoRef.current) return;
+        if (stop || !videoRef.current) { stream.getTracks().forEach(t => t.stop()); return; }
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

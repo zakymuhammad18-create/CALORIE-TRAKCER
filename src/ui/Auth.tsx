@@ -10,7 +10,16 @@ export interface Session {
 
 type Mode = 'masuk' | 'daftar' | 'lupa';
 
-export function Auth({ onLocal }: { onLocal: (s: Session) => void }) {
+export function DeviceButton({ openDevice }: { openDevice: () => void }) {
+  return (
+    <div className="device-entry">
+      <button className="btn soft block" type="button" onClick={openDevice}>Catat tanpa masuk</button>
+      <p className="muted tiny">Gunakan perangkat pribadi. Siapa pun yang membuka browser ini bisa melihat catatan lokal. Data tidak disinkronkan dan bisa hilang jika data situs dihapus.</p>
+    </div>
+  );
+}
+
+export function Auth({ onLocal, openDevice }: { openDevice: () => void; onLocal: (s: Session) => void }) {
   const [mode, setMode] = useState<Mode>('masuk');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -59,17 +68,8 @@ export function Auth({ onLocal }: { onLocal: (s: Session) => void }) {
     <div className="auth">
       <div className="auth-hero">
         <div className="brand big">takaran<span>.</span></div>
-        <p className="eyebrow">PERJALANAN SEHATMU</p>
-        <h1 className="script">Takar makanmu,<br />capai targetmu</h1>
-        <p className="muted">Hitung kebutuhan kalori harian, catat makanan dari kaki lima sampai merchant mall, dan dapatkan rekomendasi menu yang pas untuk diet maupun bulking.</p>
-        <ul className="auth-points">
-          <li>🔥 Target defisit & surplus, termasuk mode ekstrem</li>
-          <li>🍛 46.000+ makanan & minuman, semua ada kalori & makro</li>
-          <li>✨ Rekomendasi menu berganti tiap jam</li>
-          <li>📸 Hitung kalori dari foto atau teks dengan AI</li>
-          <li>⏳ Puasa IF sampai 72 jam, jendela makan bisa diatur</li>
-          <li>💧 Catatan hidrasi harian</li>
-        </ul>
+        <h1 className="script">Catat makanan,<br />kenali polamu.</h1>
+        <p className="muted">Cari makanan, sesuaikan porsi, lalu lihat ringkasan kalori, makro, dan air putih harianmu.</p>
       </div>
       <form className="card auth-card" onSubmit={submit}>
         {supabase ? (
@@ -96,6 +96,7 @@ export function Auth({ onLocal }: { onLocal: (s: Session) => void }) {
             <button className="btn primary">Mulai</button>
           </>
         )}
+        {mode === 'masuk' && !busy && <DeviceButton openDevice={openDevice} />}
         {msg && <p className={msg.kind === 'ok' ? 'ok' : 'err'}>{msg.text}</p>}
       </form>
     </div>

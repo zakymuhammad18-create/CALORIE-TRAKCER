@@ -62,7 +62,7 @@ export const CONF_LABEL: Record<Confidence, string> = {
   B: 'Dihitung dari resep',
   C: 'Estimasi referensi',
   E: 'Estimasi menu serupa',
-  AI: 'Estimasi AI (+buffer)',
+  AI: 'Estimasi AI',
   U: 'Diisi sendiri',
 };
 
@@ -105,34 +105,31 @@ export function portionOptions(f: Food): PortionOption[] {
   return out;
 }
 
-/** Gizi untuk sejumlah `amount` (gram/ml, atau porsi bila b = porsi). */
-/**
- * Buffer pengaman untuk angka "Estimasi AI": porsi makan (>= 300 kkal) mendapat +75 s.d. +100 kkal,
- * camilan/minuman kecil mendapat +25% (mis. 100 kkal -> +25). Makro ikut dinaikkan proporsional.
- */
-export function aiBuffer(kcal: number): number {
-  if (!(kcal > 0)) return 0;
-  if (kcal < 300) return Math.round(kcal * 0.25);
-  return Math.round(Math.min(100, 75 + (kcal - 300) * 0.05));
-}
+type NutritionInput = Pick<Food, 'b' | 'kcal' | 'p' | 'c' | 'f'> & { conf?: Food['conf'] };
+type MeasuredNutrition = { kcal: number; p: number | null; c: number | null; f: number | null };
 
-export function withAiBuffer(n: Nutrients): Nutrients {
-  const b = aiBuffer(n.kcal);
-  if (!b) return n;
-  const k = (n.kcal + b) / n.kcal;
-  return { kcal: n.kcal + b, p: n.p * k, c: n.c * k, f: n.f * k };
-}
-
-export function nutrientsFor(f: Pick<Food, 'b' | 'kcal' | 'p' | 'c' | 'f'> & { conf?: Food['conf'] }, amount: number): Nutrients | null {
-  if (f.kcal === null || !Number.isFinite(amount) || amount <= 0) return null;
+/** No adjustment to labels or estimates. A calibrated estimate policy needs separate validation. */
+export function nutrientsFor(f: NutritionInput, amount: number): MeasuredNutrition | null {
+  if (!Number.isFinite(amount) || amount <= 0 || !['porsi', 'g', 'ml'].includes(f.b)) return null;
   const k = f.b === 'porsi' ? amount : amount / 100;
-  const n = {
-    kcal: f.kcal * k,
-    p: (f.p ?? 0) * k,
-    c: (f.c ?? 0) * k,
-    f: (f.f ?? 0) * k,
-  };
-  return f.conf === 'AI' ? withAiBuffer(n) : n;
+  const scaled = (value: number | null) =>
+    typeof value === 'number' && value >= 0 && Number.isFinite(value * k) ? value * k : null;
+  const kcal = scaled(f.kcal);
+  return kcal === null ? null : { kcal, p: scaled(f.p), c: scaled(f.c), f: scaled(f.f) };
+}
+
+/** The existing diary schema needs four numbers. Never substitute zero for missing data. */
+export function completeNutrientsFor(f: NutritionInput, amount: number): Nutrients | null {
+  const n = nutrientsFor(f, amount);
+  if (!n || n.p === null || n.c === null || n.f === null) return null;
+  return { kcal: n.kcal, p: n.p, c: n.c, f: n.f };
+}
+
+export function readLabelNumber(value: string): number | null {
+  const raw = value.trim().replace(',', '.');
+  if (!/^(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)$/.test(raw)) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
 }
 
 export function addN(a: Nutrients, b: Nutrients): Nutrients {
@@ -711,7 +708,8 @@ export function loadFoods(): Promise<Food[]> {
         if (!r.ok) throw new Error(`Gagal memuat database makanan (${r.status})`);
         return r.json() as Promise<{ items: Food[] }>;
       })
-      .then((d) => d.items.map(hydrate));
+      .then((d) => d.items.map(hydrate))
+      .catch((err) => { cache = null; throw err; });
   }
   return cache;
 }

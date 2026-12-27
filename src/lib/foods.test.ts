@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  aiBuffer, buildIndex, editDistance, extraNutrients, FUZZY_MIN_RESULTS, hydrate, normalize, nutrientsFor, portionOptions, search,
+  completeNutrientsFor, readLabelNumber, buildIndex, editDistance, extraNutrients, FUZZY_MIN_RESULTS, hydrate, normalize, nutrientsFor, portionOptions, search,
   searchDetailed, type Food, type SearchIndex,
 } from './foods';
 
@@ -47,15 +47,25 @@ describe('foods', () => {
     expect(ai.length).toBeGreaterThan(1000);
     expect(ai.every((f) => f.rec === 0)).toBe(true);
   });
-  it('buffer estimasi AI: +25% di bawah 300 kkal, +75–100 kkal di atasnya', () => {
-    expect(aiBuffer(100)).toBe(25);
-    expect(aiBuffer(300)).toBe(75);
-    expect(aiBuffer(500)).toBe(85);
-    expect(aiBuffer(1200)).toBe(100);
-    const ai = nutrientsFor({ b: 'porsi', kcal: 400, p: 20, c: 40, f: 15, conf: 'AI' }, 1);
-    expect(ai?.kcal).toBe(480);
-    expect(ai?.p).toBeCloseTo(24, 5);
-    expect(nutrientsFor({ b: 'porsi', kcal: 400, p: 20, c: 40, f: 15, conf: 'A' }, 1)?.kcal).toBe(400);
+  it('tidak mengubah kalori atau makro untuk label maupun estimasi', () => {
+    for (const conf of ['AI', 'A', 'U'] as const) {
+      for (const kcal of [0, 100, 200, 299, 300, 500, 1200]) {
+        const n = { kcal, p: 10, c: 30, f: 4 };
+        expect(nutrientsFor({ ...n, b: 'porsi', conf }, 1)).toEqual(n);
+      }
+    }
+    expect(nutrientsFor({ b: 'g', kcal: 400, p: 10, c: 60, f: 12 }, 45))
+      .toEqual({ kcal: 180, p: 4.5, c: 27, f: 5.4 });
+  });
+
+  it('mempertahankan nol eksplisit dan menolak simpan saat makro belum tersedia', () => {
+    const n = { b: 'ml' as const, kcal: 40, p: null, c: 6, f: 0 };
+    expect(nutrientsFor(n, 250)).toEqual({ kcal: 100, p: null, c: 15, f: 0 });
+    expect(completeNutrientsFor(n, 250)).toBeNull();
+    for (const x of [0, -1, Infinity, NaN]) expect(nutrientsFor(n, x)).toBeNull();
+    expect(readLabelNumber('1,25')).toBe(1.25);
+    expect(readLabelNumber('0')).toBe(0);
+    for (const x of [' ', '-1', 'Infinity', '12g']) expect(readLabelNumber(x)).toBeNull();
   });
 
   it('pencarian brand & sebutan lokal (cokelat pipiltin, fcm)', () => {

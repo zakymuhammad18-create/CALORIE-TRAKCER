@@ -202,16 +202,12 @@ export interface RememberDeps {
   /** Apakah id ini sudah ada di makanan yang termuat (database, makanan pengguna, komunitas). */
   isKnown: (id: string) => boolean;
   saveCustomFood: (f: Food) => Promise<void>;
-  shareFood: (f: Food, source: 'off' | 'ai') => void;
 }
 
 export type RememberResult = 'saved' | 'skipped' | 'failed';
 
 /**
- * Simpan salinan item online yang dipilih ke makanan pengguna + bagikan ke `community_foods`:
- * - Open Food Facts (`off-`) → source 'off';
- * - estimasi web tanpa Google Search (`web-e-`, sama dengan isShareableWebFood) → source 'ai';
- * - hasil grounded (`web-g-`) dan lainnya → tidak disimpan/dibagikan.
+ * Simpan salinan pribadi OFF dan estimasi web non-grounded. Jangan publikasikan.
  * Dilewati bila item sudah dikenal, atau salinan komunitasnya (`c-<id>`) sudah ada: artinya pengguna lain
  * sudah menyimpan id yang sama, dan `custom_foods.id` adalah kunci global → upsert akan ditolak RLS.
  * TIDAK PERNAH melempar: gagal menyimpan salinan tidak boleh menggagalkan pencatatan makan.
@@ -219,13 +215,10 @@ export type RememberResult = 'saved' | 'skipped' | 'failed';
 export async function rememberOnlineFood(food: Food, deps: RememberDeps): Promise<RememberResult> {
   if (deps.isKnown(food.id) || deps.isKnown(`c-${food.id}`.slice(0, 80))) return 'skipped';
   let copy: Food;
-  let source: 'off' | 'ai';
   if (food.id.startsWith('off-')) {
     copy = food;
-    source = 'off';
   } else if (food.id.startsWith('web-e-')) {
     copy = { ...food, cat: 'Dari pengguna (web)' };
-    source = 'ai';
   } else {
     return 'skipped';
   }
@@ -234,6 +227,5 @@ export async function rememberOnlineFood(food: Food, deps: RememberDeps): Promis
   } catch {
     return 'failed';
   }
-  deps.shareFood(copy, source);
   return 'saved';
 }

@@ -1,0 +1,81 @@
+.device-diary {
+  max-width: 820px; margin: 0 auto; padding: clamp(16px, 4vw, 36px) clamp(14px, 3vw, 28px) 112px;
+  font-variant-numeric: tabular-nums; line-height: 1.5;
+}
+.device-diary > header { margin-bottom: 24px; }
+.device-diary .device-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.device-diary .device-panel > .link { justify-self: start; }
+.device-diary .link { min-height: 44px; }
+.device-diary .device-dates { display: flex; align-items: center; gap: 6px; max-width: 100%; }
+.device-diary .device-dates input { min-width: 0; flex: 1; font-size: 1rem; }
+.device-diary .device-totals {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; overflow-wrap: anywhere;
+}
+.device-diary .device-totals strong { display: block; font-size: clamp(1.1rem, 3.4vw, 1.45rem); }
+.device-diary .device-totals div:first-child strong { color: var(--accent); }
+.device-diary .device-totals small, .device-diary .device-list small { display: block; color: var(--muted); }
+.device-diary .device-water { display: flex; gap: 10px; align-items: end; margin: 12px 0 0; }
+.device-diary .device-water label { min-width: 0; flex: 1; }
+.device-diary .device-water input { font-size: 1rem; }
+.device-diary summary { color: var(--teal); cursor: pointer; padding: 12px 0; }
+.device-diary .device-list { padding: 0; margin: 0; list-style: none; }
+.device-diary .device-list li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.device-diary .device-list li:first-child { margin-top: 14px; }
+.device-diary .device-list li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.device-diary .device-list li > b { overflow-wrap: anywhere; max-width: 40%; }
+@media (max-width: 580px) {
+  .device-diary .device-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .device-diary .device-list li { flex-wrap: wrap; gap: 6px 16px; }
+  .device-diary .device-list li > div { flex-basis: 100%; }
+  .device-diary .device-list li > b { margin-right: auto; max-width: 65%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .device-panel { animation: diary-entry .18s ease-out; }
+  @keyframes diary-entry { from { opacity: .5; transform: translateY(4px); } }
+}
+
+/* Obsidian Sport: account entry, device diary and shared food controls. */
+body:has(.auth, .device-diary, .splash) {
+  background: radial-gradient(ellipse at 16% 0, #20372c 0, transparent 54%), #101917;
+}
+:is(.auth, .splash, .device-diary) {
+  --accent: #b8eb83; --teal: #b8eb83; --card: #192523; --card-solid: #192523;
+  --card2: #23332e; --muted: #b4c5bd; --text: #f3f9f2; --line: #395049;
+  --radius: 20px; color: var(--text);
+}
+:is(.auth, .device-diary) .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: none; }
+:is(.auth, .device-diary) :is(input:not([type=checkbox]), select, .seg) { background: #101917; border-color: var(--line); }
+:is(.auth, .device-diary) .btn.primary { background: var(--accent); color: #132311; box-shadow: none; }
+:is(.auth, .device-diary) :is(.seg button.on, .btn.soft, .tabs button.on, .chips button.on), .device-entry .btn.soft {
+  color: #d2f8b1; background: #294132; border-color: #56815c;
+}
+:is(.auth, .device-diary) :is(.btn, .seg button, .tabs button, input:not([type=checkbox]), select) { min-height: 44px; }
+.auth .brand { letter-spacing: -.055em; }
+.auth h1.script { font: 700 clamp(2.2rem, 5.4vw, 4.5rem)/1.06 'Plus Jakarta Sans',system-ui,sans-serif; letter-spacing: -.055em; margin: 30px 0 18px; }
+.auth-hero p { max-width: 38ch; line-height: 1.6; }
+.auth-card { padding: clamp(18px, 4vw, 32px); }
+.auth-card .seg button { flex: 1; }
+.device-entry { border-top: 1px solid var(--line); padding-top: 18px; max-width: 440px; margin: 0 auto; }
+.device-entry p { font-size: .8rem; line-height: 1.5; margin: 12px 0 0; }
+.splash .device-entry { margin: 10px 16px; }
+.device-totals > div:nth-child(2) strong { color: #8cd6ff; }
+.device-totals > div:nth-child(3) strong { color: #f8d38e; }
+.device-totals > div:nth-child(4) strong { color: #debcff; }
+.device-diary .card:has(.device-water) .row-between b { color: #8cd6ff; }
+.device-diary .device-water .btn.primary { background: #8cd6ff; color: #102532; }
+:is(.auth, .device-diary) :focus-visible { outline: 2px solid #b8eb83; outline-offset: 3px; }
+@media (max-width: 780px) {
+  .auth { grid-template-columns: minmax(0,1fr); align-content: center; gap: 20px; }
+  .auth h1.script { margin: 12px 0 8px; font-size: 2rem; }
+  .auth .brand.big { font-size: 1.6rem; }
+  .auth-hero p { font-size: .91rem; }
+  .device-diary .row-between { flex-wrap: wrap; gap: 10px; }
+  .device-diary .device-dates { flex: 1 1 220px; }
+  :is(.auth, .device-diary) :is(input, select) { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app .content > .page, .auth-card, .device-diary .page { animation: takaran-in 240ms ease-out; }
+  .sheet { animation: takaran-in 220ms ease-out; }
+  .tabs button, .seg button, .bottom-nav button { transition: color 160ms ease, background-color 160ms ease; }
+  @keyframes takaran-in { from { opacity: .45; transform: translateY(8px); } }
+}

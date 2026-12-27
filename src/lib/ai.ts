@@ -1,5 +1,5 @@
 import { supabase } from '../data/supabase';
-import { type Food, normalize, nutrientsFor, type Nutrients, search, type SearchIndex } from './foods';
+import { type Food, normalize, completeNutrientsFor, type Nutrients, search, type SearchIndex } from './foods';
 
 export interface AiItem extends Nutrients {
   name: string;
@@ -11,6 +11,7 @@ export interface AiItem extends Nutrients {
 }
 
 export interface AiResult {
+  mode?: 'meal' | 'label';
   items: AiItem[];
   summary: string;
 }
@@ -30,7 +31,7 @@ export async function imageToPayload(file: File, maxSide = 1024): Promise<{ mime
   return { mime: 'image/jpeg', data: dataUrl.slice(dataUrl.indexOf(',') + 1) };
 }
 
-export async function estimateWithAi(input: { text?: string; image?: { mime: string; data: string } }): Promise<AiResult> {
+export async function estimateWithAi(input: { mode?: 'meal' | 'label'; text?: string; image?: { mime: string; data: string } }): Promise<AiResult> {
   const headers: Record<string, string> = { 'content-type': 'application/json' };
   if (supabase) {
     const { data } = await supabase.auth.getSession();
@@ -49,6 +50,9 @@ export async function estimateWithAi(input: { text?: string; image?: { mime: str
     if (r.status === 404) throw new Error('Fitur AI hanya berjalan di situs Netlify (bukan mode pengembangan lokal).');
     throw new Error(body?.error ?? `Server AI error (${r.status}).`);
   }
+  if (input.mode === 'label' && (body.mode !== 'label' || body.items.length !== 1)) {
+    throw new Error('Belum ada label yang terbaca. Isi manual melalui + Buat sendiri.');
+  }
   return body;
 }
 
@@ -61,10 +65,10 @@ export function aiItemToFood(it: AiItem, i: number): Food {
     m: null,
     cat: 'Estimasi AI',
     b: it.unit,
-    kcal: Math.round(it.kcal * k * 10) / 10,
-    p: Math.round(it.p * k * 10) / 10,
-    c: Math.round(it.c * k * 10) / 10,
-    f: Math.round(it.f * k * 10) / 10,
+    kcal: it.kcal * k,
+    p: it.p * k,
+    c: it.c * k,
+    f: it.f * k,
     conf: 'AI',
     v: 'umum',
     s: [],
@@ -104,7 +108,7 @@ export function matchDatabase(index: SearchIndex, it: AiItem): { food: Food; n: 
     const rank = f.conf === 'A' ? 3 : f.conf === 'B' ? 2 : f.core ? 1 : 0;
     if (rank <= bestRank || foodIdentity(f.n) !== identity) continue;
     if (![f.kcal, f.p, f.c, f.f].every(v => v !== null && Number.isFinite(v) && v >= 0)) continue;
-    const n = nutrientsFor(f, it.grams);
+    const n = completeNutrientsFor(f, it.grams);
     if (n) {
       best = { food: f, n };
       bestRank = rank;

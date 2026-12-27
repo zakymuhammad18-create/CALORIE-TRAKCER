@@ -175,7 +175,7 @@ describe('isAbortError / isLoginError', () => {
   });
 });
 
-describe('rememberOnlineFood: simpan & bagikan item online yang dipilih', () => {
+describe('rememberOnlineFood: simpan privat item online yang dipilih', () => {
   const deps = (known: string[] = [], save: () => Promise<void> = async () => undefined) => {
     const saved: Food[] = [];
     const shared: [Food, string][] = [];
@@ -190,16 +190,16 @@ describe('rememberOnlineFood: simpan & bagikan item online yang dipilih', () => 
     };
   };
 
-  it("OFF → disimpan + dibagikan 'off'; estimasi web (web-e-) → 'ai' dengan kategori pengguna", async () => {
+  it('OFF dan estimasi web disimpan privat tanpa publikasi', async () => {
     const off = deps();
     expect(await rememberOnlineFood(food('off-8990000000017', 'Keripik'), off.d)).toBe('saved');
     expect(off.saved[0]).toMatchObject({ id: 'off-8990000000017', custom: 1 });
-    expect(off.shared.map(([f, s]) => [f.id, s])).toEqual([['off-8990000000017', 'off']]);
+    expect(off.shared).toEqual([]);
 
     const web = deps();
     expect(await rememberOnlineFood(food('web-e-abc', 'Seblak', null, { conf: 'AI' }), web.d)).toBe('saved');
     expect(web.saved[0]).toMatchObject({ id: 'web-e-abc', cat: 'Dari pengguna (web)', custom: 1, conf: 'AI' });
-    expect(web.shared.map(([f, s]) => [f.id, s, f.cat])).toEqual([['web-e-abc', 'ai', 'Dari pengguna (web)']]);
+    expect(web.shared).toEqual([]);
   });
 
   it('hasil grounded (web-g-), item database, dan item yang sudah dikenal tidak disimpan/dibagikan', async () => {
