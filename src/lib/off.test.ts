@@ -69,7 +69,7 @@ describe('offToFood', () => {
     const f = offToFood(SAL_INDO)!;
     expect(f).toMatchObject({
       id: 'off-8990000000017', n: 'Keripik Singkong Balado', m: 'MerekUji', b: 'g', kcal: 520, p: 3, c: 62, f: 28,
-      conf: 'A', sg: 30, sl: '1 sajian (30 g)', pk: 60, d: 0,
+      conf: 'C', src: 'off', sg: 30, sl: '1 sajian (30 g)', pk: 60, d: 0,
     });
   });
 
@@ -361,4 +361,34 @@ describe('lookupBarcode', () => {
       { source: 'off-id', reason: 'http', status: 500 },
     ]);
   });
+});
+it('offers a marked stale product during outages only, without extending the expiry',async()=>{
+ resetOffState();
+ const now=vi.spyOn(Date,'now');
+ const start=Date.now();
+ const m=mockFetch({sal:()=>json({hits:[SAL_INDO]}),id:()=>json({products:[]})});
+ const fail=()=>json({},503);
+ const down=mockFetch({sal:fail,id:fail,world:fail});
+ try {
+  await searchOffDetailed('keripik',undefined,{...FAST,fetch:m.fetch});
+  now.mockReturnValue(start+12*60_000);
+  const result=await searchOffDetailed('keripik',undefined,{...FAST,fetch:down.fetch});
+  expect(result).toMatchObject({cached:true,stale:true,okSources:[]});
+  expect(result.items).toHaveLength(1);
+  now.mockReturnValue(start+25*60*60_000);
+  await expect(searchOffDetailed('keripik',undefined,{...FAST,fetch:down.fetch})).rejects.toThrow();
+ } finally { now.mockRestore(); resetOffState(); }
+});
+
+it('refuses conflicting package and serving units without a density',()=>{
+  expect(offToFood({...SAL_INDO,quantity:'250 ml'})).toBeNull();
+  expect(offToFood({...SAL_INDO,serving_quantity_unit:'ml'})).toBeNull();
+  expect(offToFood({...SAL_INDO,quantity:'',serving_quantity_unit:'ml'})).toBeNull();
+});
+
+it('rejects contradictory weights and mixed dimensions and parses pack multiples',()=>{
+  expect(offToFood({...SAL_INDO,serving_quantity:60})).toBeNull();
+  expect(offToFood({...SAL_INDO,quantity:'250 ml / 200 g',serving_size:''})).toBeNull();
+  expect(offToFood({...SAL_INDO,quantity:'5 × 91 g'})).toMatchObject({pk:455,sg:30});
+  expect(offToFood({...SAL_INDO,quantity:'250 ml (8.45 fl oz)',serving_size:'30 ml'})).toMatchObject({b:'ml'});
 });

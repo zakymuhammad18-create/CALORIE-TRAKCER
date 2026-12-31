@@ -2,7 +2,7 @@
 type Mode = 'meal' | 'label';
 export interface VisionItem {
   name:string; grams:number; unit:'g'|'ml'; kcal:number; p:number|null; c:number|null; f:number|null;
-  range?:{min:number;max:number}; uncertainty?:string;
+  source?:string; range?:{min:number;max:number}; uncertainty?:string;
 }
 export interface VisionResult {name:string;items:VisionItem[]}
 interface Session {
@@ -31,7 +31,7 @@ function validText(v:unknown):v is string {
   return typeof v==='string' && v.trim().length>0 && v.length<=120 && !/[<>\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(v);
 }
 function number(v:unknown,max=5000):v is number {return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=max;}
-function parse(text:string,mode:Mode):VisionResult {
+export function parse(text:string,mode:Mode):VisionResult {
   if(typeof text!=='string'||text.length>24000)throw Error(unreadable);
   const value=JSON.parse(text);
   if(!value||!validText(value.name)||Object.keys(value).length!==2||!Array.isArray(value.items)||

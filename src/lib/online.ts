@@ -151,7 +151,7 @@ function refHost(ref: string | undefined, prefix: RegExp): string | null {
  * "Label kemasan · Open Food Facts", "Komunitas · label kemasan".
  */
 export function onlineSourceTag(f: Food, src: OnlineSourceId): SourceTag {
-  if (src === 'off') return { text: 'Label kemasan · Open Food Facts', official: true };
+  if (src === 'off') return { text: 'Konfirmasi label · Open Food Facts', official: false };
   if (src === 'community') {
     const id = f.id.startsWith('c-') ? f.id.slice(2) : f.id;
     const origin = id.startsWith('off-') ? 'label kemasan'
