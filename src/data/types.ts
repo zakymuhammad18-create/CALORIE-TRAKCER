@@ -1,4 +1,4 @@
-import type { Food, Nutrients } from '../lib/foods';
+import type { Food, MeasuredNutrition } from '../lib/foods';
 import type { Profile } from '../lib/metabolic';
 
 export type MealSlot = 'sarapan' | 'snack_pagi' | 'siang' | 'snack_sore' | 'malam';
@@ -16,7 +16,7 @@ export function slotForHour(h: number): MealSlot {
   return MEAL_SLOTS.find((s) => hh >= s.from && hh < s.to)?.id ?? 'malam';
 }
 
-export interface LogEntry extends Nutrients {
+export interface LogEntry extends MeasuredNutrition {
   id: string;
   date: string;
   slot: MealSlot;
@@ -52,6 +52,7 @@ export interface Store {
   saveProfile(p: Profile): Promise<void>;
   listLogs(from: string, to: string): Promise<LogEntry[]>;
   saveLog(e: LogEntry): Promise<void>;
+  editLogMetadata(original: LogEntry, date: string, slot: MealSlot): Promise<void>;
   deleteLog(id: string): Promise<void>;
   listWater(from: string, to: string): Promise<WaterEntry[]>;
   addWater(e: WaterEntry): Promise<void>;

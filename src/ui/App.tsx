@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CloudStore } from '../data/cloud-store';
-import { listCommunityFoods } from '../data/community';
 import { LocalStore } from '../data/local-store';
-import { alreadyMigrated, localData, type LocalData, markMigrated, migrateToCloud } from '../data/migrate';
+import { WaterOperation } from '../data/water-operation';
 import { supabase } from '../data/supabase';
 import type { LogEntry, MealSlot, Store, WaterEntry, WeightEntry } from '../data/types';
 import { addDays, todayStr, uid } from '../lib/date';
@@ -29,8 +28,8 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: 'harian', label: 'Ledger Harian', icon: '📒' },
   { id: 'rekomendasi', label: 'Rekomendasi', icon: '✨' },
   { id: 'air', label: 'Hidrasi', icon: '💧' },
-  { id: 'puasa', label: 'Puasa IF', icon: '⏳' },
-  { id: 'profil', label: 'Profil & Target', icon: '🎯' },
+  { id: 'puasa', label: 'Puasa (nonaktif)', icon: '⏳' },
+  { id: 'profil', label: 'Profil', icon: '🎯' },
 ];
 
 /** Navigasi bawah di HP: 5 item, Catat jadi tombol + di tengah. Hidrasi & Rekomendasi dibuka dari Beranda. */
@@ -57,8 +56,10 @@ export interface AppApi {
   favorites: Set<string>;
   recentIds: string[];
   saveLog: (e: LogEntry) => Promise<void>;
+  editLogMetadata: (original: LogEntry, date: string, slot: MealSlot) => Promise<void>;
   deleteLog: (e: LogEntry) => Promise<void>;
   addWater: (ml: number) => Promise<void>;
+  waterWriteBlocked: boolean;
   deleteWater: (id: string) => Promise<void>;
   addWeight: (kg: number) => Promise<void>;
   saveProfile: (p: Profile) => Promise<void>;
@@ -90,33 +91,28 @@ function AccountApp({ openDevice }: { openDevice: () => void }) {
 
   useEffect(() => {
     if (supabase) {
-      supabase.auth.getSession().then(({ data }) => {
-        const u = data.session?.user;
-        setSession(u ? { mode: 'cloud', userId: u.id, email: u.email ?? '' } : null);
-      }).catch(() => setSession(null));
       const { data } = supabase.auth.onAuthStateChange((_e, s) => {
         const u = s?.user;
         setSession(u ? { mode: 'cloud', userId: u.id, email: u.email ?? '' } : null);
       });
       return () => data.subscription.unsubscribe();
     }
-    try {
-      const raw = localStorage.getItem('takaran/local-session');
-      setSession(raw ? (JSON.parse(raw) as Session) : null);
-    } catch {
-      setSession(null);
-    }
+    // Legacy name-only sessions cannot establish ownership; never restore them automatically.
+    setSession(null);
     return undefined;
   }, []);
 
   const signOut = useCallback(async () => {
-    if (supabase) await supabase.auth.signOut();
+    if (supabase) {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
+    }
     localStorage.removeItem('takaran/local-session');
     setSession(null);
   }, []);
 
   if (session === undefined) return <Splash openDevice={openDevice} text="Memuat…" />;
-  if (session === null) return <Auth openDevice={openDevice} onLocal={(s) => { localStorage.setItem('takaran/local-session', JSON.stringify(s)); setSession(s); }} />;
+  if (session === null) return <Auth openDevice={openDevice} />;
   return <Main key={session.userId} session={session} openDevice={openDevice} signOut={signOut} />;
 }
 
@@ -140,7 +136,6 @@ function Main({ session, signOut, openDevice }: { openDevice: () => void; sessio
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [baseFoods, setBaseFoods] = useState<Food[] | null>(null);
   const [custom, setCustom] = useState<Food[]>([]);
-  const [community, setCommunity] = useState<Food[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTabRaw] = useState<Tab>('beranda');
   const [quickOpen, setQuickOpen] = useState(false);
@@ -166,12 +161,13 @@ function Main({ session, signOut, openDevice }: { openDevice: () => void; sessio
   const [date, setDate] = useState(todayStr());
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [water, setWater] = useState<WaterEntry[]>([]);
+  const waterOperation = useMemo(() => new WaterOperation(e => store.addWater(e)), [store]);
+  const [waterWrite, setWaterWrite] = useState<{ pending: WaterEntry | null; busy: boolean }>({ pending: null, busy: false });
+  const syncWaterWrite = () => setWaterWrite({ pending: waterOperation.pending, busy: waterOperation.busy });
   const [weights, setWeights] = useState<WeightEntry[]>([]);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [recentIds, setRecentIds] = useState<string[]>([]);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
-  const [pendingLocal, setPendingLocal] = useState<LocalData[] | null>(null);
-  const [migrating, setMigrating] = useState(false);
 
   const notify = useCallback((text: string, undo?: () => void) => {
     setToast({ text, undo });
@@ -188,39 +184,7 @@ function Main({ session, signOut, openDevice }: { openDevice: () => void; sessio
         setWeights(w);
       })
       .catch((e: Error) => setError(e.message));
-    if (session.mode === 'cloud') {
-      void listCommunityFoods().then(setCommunity);
-      if (!alreadyMigrated(session.userId)) void localData().then((d) => setPendingLocal(d.length ? d : null)).catch(() => undefined);
-    }
-  }, [store, session.mode, session.userId]);
-
-  const runMigration = async () => {
-    if (!pendingLocal) return;
-    setMigrating(true);
-    try {
-      const r = await migrateToCloud(store, pendingLocal);
-      markMigrated(session.userId);
-      setPendingLocal(null);
-      const [p, c, fav, w] = await Promise.all([store.getProfile(), store.listCustomFoods(), store.listFavorites(), store.listWeights()]);
-      setProfile(p); setCustom(c); setFavorites(new Set(fav)); setWeights(w);
-      await refreshDay();
-      notify(`Data lokal dipindahkan: ${r.logs} catatan makan, ${r.water} catatan air, ${r.weights} berat badan`);
-    } catch (e) {
-      notify(`Gagal memindahkan data: ${(e as Error).message}`);
-    } finally {
-      setMigrating(false);
-    }
-  };
-  const skipMigration = () => { markMigrated(session.userId); setPendingLocal(null); };
-  const migrateBanner = pendingLocal && (
-    <div className="migrate-banner">
-      <span>📦 Ada data dari <b>mode lokal</b> di perangkat ini ({pendingLocal.reduce((n, d) => n + d.logs.length, 0)} catatan makan{pendingLocal.some((d) => d.profile) ? ', profil & target' : ''}). Pindahkan ke akunmu supaya tersimpan di server?</span>
-      <div className="row wrap">
-        <button className="btn primary" disabled={migrating} onClick={() => void runMigration()}>{migrating ? 'Memindahkan…' : 'Pindahkan ke akun'}</button>
-        <button className="btn ghost" disabled={migrating} onClick={skipMigration}>Abaikan</button>
-      </div>
-    </div>
-  );
+  }, [store]);
 
   const refreshDay = useCallback(async () => {
     try {
@@ -243,16 +207,12 @@ function Main({ session, signOut, openDevice }: { openDevice: () => void; sessio
 
   const foods = useMemo(() => {
     if (!baseFoods) return [];
-    const ids = new Set(custom.map((f) => f.id));
-    return [...custom, ...community.filter((f) => !ids.has(f.id)), ...baseFoods];
-  }, [baseFoods, custom, community]);
+    return [...custom, ...baseFoods];
+  }, [baseFoods, custom]);
   const index = useMemo(() => buildIndex(foods), [foods]);
 
   if (error) return <Splash openDevice={openDevice} text="Data akun belum bisa dimuat. Coba muat ulang atau buka catatan perangkat." />;
   if (profile === undefined || baseFoods === null) return <Splash openDevice={openDevice} text="Menyiapkan database makanan…" />;
-  if (profile === null && pendingLocal?.some((d) => d.profile)) {
-    return <div className="page migrate-page"><div className="brand big">takaran<span>.</span></div>{migrateBanner}</div>;
-  }
   if (profile === null) {
     return <Onboarding initialName={session.email.split('@')[0] ?? ''} onDone={async (p) => { await store.saveProfile(p); setProfile(p); }} />;
   }
@@ -261,14 +221,20 @@ function Main({ session, signOut, openDevice }: { openDevice: () => void; sessio
   const api: AppApi = {
     store, session, profile, plan, foods, index, date, setDate, logs, water, weights, favorites, recentIds,
     saveLog: async (e) => { await store.saveLog(e); await refreshDay(); },
+    editLogMetadata: async (original, day, slot) => { await store.editLogMetadata(original, day, slot); await refreshDay(); },
     deleteLog: async (e) => {
       await store.deleteLog(e.id);
       await refreshDay();
       notify(`${e.name} dihapus`, () => { void store.saveLog(e).then(refreshDay); setToast(null); });
     },
+    waterWriteBlocked: Boolean(waterWrite.pending) || waterWrite.busy,
     addWater: async (ml) => {
-      await store.addWater({ id: uid(), date, ml, at: new Date().toISOString() });
-      await refreshDay();
+      if (!Number.isSafeInteger(ml) || ml < 1 || ml > 3000 || waterOperation.pending || waterOperation.busy) return;
+      const task = waterOperation.submit({ id: uid(), date, ml, at: new Date().toISOString() });
+      syncWaterWrite();
+      try { await task; await refreshDay(); }
+      catch { notify('Status catatan air belum pasti. Ulangi operasi yang sama, bukan menambah catatan baru.'); }
+      finally { syncWaterWrite(); }
     },
     deleteWater: async (id) => { await store.deleteWater(id); await refreshDay(); },
     addWeight: async (kg) => {
@@ -278,7 +244,7 @@ function Main({ session, signOut, openDevice }: { openDevice: () => void; sessio
       await store.saveProfile(next);
       setProfile(next);
     },
-    saveProfile: async (p) => { await store.saveProfile(p); setProfile(p); notify('Profil & target disimpan'); },
+    saveProfile: async (p) => { await store.saveProfile(p); setProfile(p); notify('Profil disimpan'); },
     saveCustomFood: async (f) => { await store.saveCustomFood(f); setCustom(await store.listCustomFoods()); },
     canShare: session.mode === 'cloud',
     toggleFavorite: async (id) => {
@@ -292,7 +258,9 @@ function Main({ session, signOut, openDevice }: { openDevice: () => void; sessio
     logFor: (slot) => { setTab('catat'); setSlotHint(slot); },
     slotHint,
     notify,
-    signOut,
+    signOut: async () => {
+      try { await signOut(); } catch { notify('Belum berhasil keluar. Coba lagi.'); }
+    },
   };
 
   return (
@@ -311,7 +279,17 @@ function Main({ session, signOut, openDevice }: { openDevice: () => void; sessio
         </div>
       </aside>
       <main className="content">
-        {migrateBanner}
+        {waterWrite.pending && <div className="warn" role="status">
+          {waterWrite.busy ? 'Menyimpan' : 'Status belum pasti'}: {waterWrite.pending.ml} ml air tanggal {waterWrite.pending.date}.
+          {!waterWrite.busy && <button className="link" onClick={async () => {
+            if (waterOperation.busy || !waterOperation.pending) return;
+            const task = waterOperation.retry();
+            syncWaterWrite();
+            try { await task; await refreshDay(); }
+            catch { notify('Status masih belum pasti. Periksa catatan sebelum menambah lagi.'); }
+            finally { syncWaterWrite(); }
+          }}>Coba ulang catatan yang sama</button>}
+        </div>}
         {(tab === 'air' || tab === 'rekomendasi') && (
           <button className="back-link" onClick={() => setTab('beranda')}>‹ Beranda</button>
         )}

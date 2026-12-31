@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { type LogEntry, MEAL_SLOTS } from '../data/types';
 import { addDays, prettyDate, todayStr } from '../lib/date';
-import { addN, EXTRAS, type Food, fmt, ZERO } from '../lib/foods';
+import { aggregateNutrition, EXTRAS, type Food, fmt, formatKnown } from '../lib/foods';
 import type { AppApi } from './App';
 import { Card, ConfBadge, Kcal } from './components';
 import { FoodSheet } from './LogFood';
 
 export function Diary({ api }: { api: AppApi }) {
-  const { date, setDate, logs, plan } = api;
+  const { date, setDate, logs } = api;
   const [editing, setEditing] = useState<{ food: Food; entry: LogEntry } | null>(null);
   const [week, setWeek] = useState<LogEntry[]>([]);
-  const total = useMemo(() => logs.reduce((t, l) => addN(t, l), ZERO), [logs]);
+  const total = useMemo(() => aggregateNutrition(logs), [logs]);
   const byId = useMemo(() => new Map(api.foods.map((f) => [f.id, f])), [api.foods]);
 
   useEffect(() => {
@@ -19,15 +19,14 @@ export function Diary({ api }: { api: AppApi }) {
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(date, i - 6));
   const perDay = days.map((d) => week.filter((l) => l.date === d).reduce((s, l) => s + l.kcal, 0));
-  const loggedDays = perDay.filter((k) => k > 0);
+  const loggedDays = perDay.filter((_k, i) => week.some(l => l.date === days[i]));
   const avg = loggedDays.length ? loggedDays.reduce((a, b) => a + b, 0) / loggedDays.length : 0;
-  const weeklyDelta = loggedDays.reduce((s, k) => s + (k - api.plan.tdee), 0);
-  const maxBar = Math.max(plan.targetKcal * 1.3, ...perDay);
+  const maxBar = Math.max(1, ...perDay);
 
   function edit(e: LogEntry) {
     const f = byId.get(e.foodId) ?? {
       id: e.foodId, n: e.name, m: e.merchant, cat: '', b: 'porsi' as const,
-      kcal: e.kcal / (e.amount || 1), p: e.p / (e.amount || 1), c: e.c / (e.amount || 1), f: e.f / (e.amount || 1),
+      kcal: e.kcal, p: e.p, c: e.c, f: e.f,
       conf: e.conf, v: 'umum' as const, s: [], d: e.isDrink ? 1 as const : 0 as const, a: [], rec: 0 as const, sl: '1 porsi',
     };
     setEditing({ food: f, entry: e });
@@ -48,10 +47,8 @@ export function Diary({ api }: { api: AppApi }) {
       </header>
 
       <div className="ledger-total card">
-        <div><span className="muted">Target</span><b><Kcal v={plan.targetKcal} /></b></div>
-        <div><span className="muted">Terpakai</span><b><Kcal v={total.kcal} /></b></div>
-        <div><span className="muted">{plan.targetKcal - total.kcal >= 0 ? 'Sisa' : 'Lebih'}</span><b className={plan.targetKcal - total.kcal >= 0 ? 'pos' : 'neg'}><Kcal v={Math.abs(plan.targetKcal - total.kcal)} /></b></div>
-        <div><span className="muted">P / K / L</span><b>{fmt(total.p, 0)} / {fmt(total.c, 0)} / {fmt(total.f, 0)} g</b></div>
+        <div><span className="muted">Tercatat</span><b><Kcal v={total.kcal} /></b></div>
+        <div><span className="muted">P / K / L</span><b>{formatKnown(total.p,total.missing.p,0)} / {formatKnown(total.c,total.missing.c,0)} / {formatKnown(total.f,total.missing.f,0)} g</b></div>
       </div>
 
       {MEAL_SLOTS.map((s) => {
@@ -90,10 +87,9 @@ export function Diary({ api }: { api: AppApi }) {
           {days.map((d, i) => {
             const k = perDay[i]!;
             return (
-              <button key={d} className={`wbar ${d === date ? 'on' : ''}`} onClick={() => setDate(d)} title={`${Math.round(k)} kkal`}>
+              <button key={d} className={`wbar ${d === date ? 'on' : ''}`} onClick={() => setDate(d)} title={week.some(l => l.date === d) ? `${Math.round(k)} kkal` : "Belum tercatat"}>
                 <div className="wbar-track">
-                  <div className="wbar-target" style={{ bottom: `${(plan.targetKcal / maxBar) * 100}%` }} />
-                  <div className={`wbar-fill ${k > plan.targetKcal ? 'over' : ''}`} style={{ height: `${(k / maxBar) * 100}%` }} />
+                  <div className="wbar-fill" style={{ height: `${(k / maxBar) * 100}%` }} />
                 </div>
                 <small>{new Date(d + 'T00:00').toLocaleDateString('id-ID', { weekday: 'short' })}</small>
               </button>
@@ -101,10 +97,8 @@ export function Diary({ api }: { api: AppApi }) {
           })}
         </div>
         <p className="small">
-          Rata-rata {Math.round(avg).toLocaleString('id-ID')} kkal/hari dari {loggedDays.length} hari tercatat.{' '}
-          {loggedDays.length > 0 && (
-            <>Total {weeklyDelta <= 0 ? 'defisit' : 'surplus'} terhadap TDEE: <b>{Math.abs(Math.round(weeklyDelta)).toLocaleString('id-ID')} kkal</b> (≈ {fmt(Math.abs(weeklyDelta) / 7700, 2)} kg).</>
-          )}
+          {loggedDays.length ? `Rata-rata ${Math.round(avg).toLocaleString("id-ID")} kkal/hari dari ${loggedDays.length} hari tercatat.` : "Belum ada hari tercatat."}{' '}
+          {loggedDays.length < 7 && <>Hari tanpa catatan tidak dihitung sebagai nol.</>}
         </p>
       </Card>
 

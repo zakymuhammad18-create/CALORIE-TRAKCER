@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LocalStore } from '../data/local-store';
 import { type LogEntry, MEAL_SLOTS, type WaterEntry } from '../data/types';
 import { addDays, prettyDate, todayStr, uid } from '../lib/date';
-import { addN, buildIndex, type Food, fmt, loadFoods, ZERO } from '../lib/foods';
+import { aggregateNutrition, buildIndex, type Food, fmt, formatKnown, loadFoods } from '../lib/foods';
 import { ConfBadge, Toast } from './components';
 import { LogFood, type LogApi } from './LogFood';
 import './device-diary.css';
@@ -26,7 +26,7 @@ function openJournal() {
       if (key === 'custom-foods') return typeof row.n === 'string' && Array.isArray(row.a);
       if (typeof row.date !== 'string') return false;
       return key === 'water' ? Number.isFinite(row.ml) :
-        typeof row.name === 'string' && [row.kcal, row.p, row.c, row.f].every(Number.isFinite);
+        typeof row.name === 'string' && Number.isFinite(row.kcal) && row.kcal >= 0 && [row.p,row.c,row.f].every(v => v === null || (Number.isFinite(v) && v >= 0));
     })) throw new Error(PROBLEM);
   }
   return new LocalStore(JOURNAL, storage);
@@ -90,7 +90,7 @@ export function DeviceDiary({ onExit }: { onExit: () => void }) {
   const index = useMemo(() => buildIndex(foods), [foods]);
   const logs = journal?.logs.filter((l) => l.date === date) ?? [];
   const water = journal?.water.filter((w) => w.date === date) ?? [];
-  const total = logs.reduce((sum, l) => addN(sum, l), ZERO);
+  const total = aggregateNutrition(logs);
   const ml = water.reduce((sum, w) => sum + w.ml, 0);
   const notify = (text: string, undo?: () => void) => setToast({ text, undo });
   const navigate = (toFood: boolean) => { setAdding(toFood); window.scrollTo({ top: 0 }); };
@@ -140,6 +140,12 @@ export function DeviceDiary({ onExit }: { onExit: () => void }) {
       setDate(entry.date);
       navigate(false);
     },
+    editLogMetadata: async (original, day, slot) => {
+      if (!day || day > todayStr()) throw new Error('Periksa tanggal catatan.');
+      await persist(s => s.editLogMetadata(original, day, slot));
+      setDate(day);
+      navigate(false);
+    },
     saveCustomFood: (food) => persist((s) => s.saveCustomFood(food)),
     toggleFavorite: async (id) => {
       try { await persist((s) => s.setFavorite(id, !journal.favorites.has(id))); }
@@ -178,9 +184,9 @@ export function DeviceDiary({ onExit }: { onExit: () => void }) {
             </div>
             <section className="card device-totals" aria-label="Total harian">
               <div><small>Energi</small><strong>{fmt(total.kcal)} kkal</strong></div>
-              <div><small>Protein</small><strong>{fmt(total.p)} g</strong></div>
-              <div><small>Karbohidrat</small><strong>{fmt(total.c)} g</strong></div>
-              <div><small>Lemak</small><strong>{fmt(total.f)} g</strong></div>
+              <div><small>Protein</small><strong>{formatKnown(total.p,total.missing.p)} g</strong></div>
+              <div><small>Karbohidrat</small><strong>{formatKnown(total.c,total.missing.c)} g</strong></div>
+              <div><small>Lemak</small><strong>{formatKnown(total.f,total.missing.f)} g</strong></div>
             </section>
             <section className="card">
               <div className="row-between">

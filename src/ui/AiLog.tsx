@@ -1,188 +1,99 @@
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { type LogEntry, MEAL_SLOTS, type MealSlot, slotForHour } from '../data/types';
-import { aiItemToFood, type AiItem, type AiResult, estimateWithAi, imageToPayload, matchDatabase } from '../lib/ai';
+import { imageToPayload } from '../lib/ai';
 import { uid } from '../lib/date';
-import { addN, type Food, fmt, type Nutrients, ZERO } from '../lib/foods';
+import { fmt, formatKnown, search, type Food } from '../lib/foods';
+import { calculateDraft, catalogItem, emptyDraft, itemToInput, makeDraftEntry, type DraftInput, type DraftItem } from '../lib/nutrition-draft';
 import type { LogApi } from './LogFood';
 
-type Source = 'ai' | 'db';
-
-const EXAMPLES = ['nasi padang: nasi, rendang, sayur nangka, sambal ijo', 'ayam geprek level 3 + nasi + es teh manis', '2 gorengan bakwan dan kopi susu gula aren'];
-
-export function AiPanel({ api, onPick, onLabel, initialText = '', autoRun = false }: { api: LogApi; onLabel: (item: AiItem) => void; onPick: (f: Food) => void; initialText?: string; autoRun?: boolean }) {
-  const [mode, setMode] = useState<'label' | 'meal'>('meal');
-  const started = useRef(false);
-  const [saving, setSaving] = useState(false);
-  const [text, setText] = useState(initialText);
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [res, setRes] = useState<AiResult | null>(null);
-  const [src, setSrc] = useState<Record<number, Source>>({});
-  const [skip, setSkip] = useState<Record<number, boolean>>({});
-  const [slot, setSlot] = useState<MealSlot>(slotForHour(new Date().getHours()));
-
-  useEffect(() => {
-    if (!file) return setPreview(null);
-    const u = URL.createObjectURL(file);
-    setPreview(u);
-    return () => URL.revokeObjectURL(u);
-  }, [file]);
-
-  const ids = useMemo(() => res?.items.map(() => uid()) ?? [], [res]);
-  const rows = useMemo(
-    () => (res?.items ?? []).map((it, i) => ({ it, i, food: aiItemToFood(it, i), match: matchDatabase(api.index, it) })),
-    [res, api.index],
-  );
-  const chosen = (r: (typeof rows)[number]): Nutrients => (src[r.i] === 'db' && r.match ? r.match.n : r.it);
-  const total = rows.filter((r) => !skip[r.i]).reduce((t, r) => addN(t, chosen(r)), ZERO);
-
-  useEffect(() => {
-    if (autoRun && initialText.trim() && !started.current) { started.current = true; void run(); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function run() {
-    setBusy(true);
-    setErr(null);
-    setRes(null);
-    setSrc({});
-    setSkip({});
-    try {
-      const image = file ? await imageToPayload(file) : undefined;
-      const r = await estimateWithAi({ mode, text: mode === 'meal' ? text.trim() || undefined : undefined, image });
-      if (mode === 'label') {
-        if (!r.items[0] || r.mode !== 'label') throw new Error('Periksa label atau isi secara manual.');
-        onLabel(r.items[0]);
-        return;
-      }
-      if (!r.items.length) setErr(r.summary || 'AI tidak menemukan makanan. Coba foto lebih dekat atau tulis menunya.');
-      setRes(r);
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+type Mode = 'meal' | 'label';
+/** Shared review surface. Synthetic test harness may supply a candidate; shipping UI never does. */
+export function DraftEditor({ candidate, label, date, slotHint, foodId, save, onPending, onDone }: {
+  candidate?: DraftItem; label: boolean; date:string;slotHint?:MealSlot|null; foodId?:string;
+  save:(entry:LogEntry)=>Promise<void>;onPending?:(pending:boolean)=>void;onDone?:()=>void;
+}) {
+  const [draft,setDraft]=useState<DraftInput>(()=>candidate?itemToInput(candidate):emptyDraft());
+  const [slot,setSlot]=useState<MealSlot>(()=>slotHint ?? slotForHour(new Date().getHours()));
+  const [confirmed,setConfirmed]=useState(false);
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const pending=useRef<LogEntry|null>(null), saving=useRef(false);
+  const [locked,setLocked]=useState(false),[done,setDone]=useState(false);
+  const total=calculateDraft(draft);
+  function update<K extends keyof DraftInput>(k:K,value:DraftInput[K]) {
+    if(locked||saving.current)return;
+    setDraft(d=>({...d,[k]:value})); setConfirmed(false);setError('');
   }
-
-  async function logAll() {
-    if (saving || busy) return;
-    setSaving(true);
-    setErr(null);
-    const now = new Date().toISOString();
-    const list = rows.filter((r) => !skip[r.i]);
-    let saved = 0;
+  async function submit() {
+    if(saving.current||done||!confirmed||!total)return;
+    saving.current=true;setBusy(true);setError('');
     try {
-      for (const r of list) {
-        const useDb = src[r.i] === 'db' && r.match;
-        const n = chosen(r);
-        const e: LogEntry = {
-          id: ids[r.i]!, date: api.date, slot,
-          foodId: useDb ? r.match!.food.id : r.food.id,
-          name: useDb ? r.match!.food.n : r.it.name,
-          merchant: null,
-          amount: r.it.grams,
-          basis: r.it.unit,
-          portionLabel: `${Math.round(r.it.grams)} ${r.it.unit} (perkiraan AI)`,
-          extras: {},
-          kcal: Math.round(n.kcal * 10) / 10, p: Math.round(n.p * 10) / 10, c: Math.round(n.c * 10) / 10, f: Math.round(n.f * 10) / 10,
-          conf: useDb ? r.match!.food.conf : 'AI',
-          isDrink: r.it.unit === 'ml',
-          createdAt: now,
-        };
-        await api.saveLog(e);
-        saved++;
-        setSkip(previous => ({ ...previous, [r.i]: true }));
-      }
-      api.notify(`${list.length} item · ${Math.round(total.kcal)} kkal tercatat di ${MEAL_SLOTS.find((s) => s.id === slot)?.label}`);
-      setRes(null);
-      setText('');
-      setFile(null);
-    } catch {
-      setErr(`Tersimpan ${saved} dari ${list.length} item. Periksa catatan sebelum mencoba lagi.`);
-    } finally {
-      setSaving(false);
-    }
+      pending.current ??=makeDraftEntry(draft,{id:uid(),createdAt:new Date().toISOString(),date,slot,confirmed,label,foodId});
+      setLocked(true);onPending?.(true);
+      await save(pending.current);
+      setDone(true);onPending?.(false);onDone?.();
+    } catch {setError('Penyimpanan belum terkonfirmasi. Coba ulang draft yang sama; jangan buat duplikat sebelum memeriksa jurnal.');}
+    finally {saving.current=false;setBusy(false);}
   }
-
-  return (
-    <div className="ai-panel">
-      <div className="card ai-input">
-        <div className="seg" aria-label="Jenis foto">
-          {(['meal', 'label'] as const).map(value => (
-            <button key={value} disabled={busy || saving} aria-pressed={value === mode}
-              className={value === mode ? 'on' : ''} onClick={() => {
-                if (value !== mode) { setMode(value); setRes(null); setErr(null); setFile(null); }
-              }}>{value === 'meal' ? 'Hidangan' : 'Label gizi'}</button>
-          ))}
-        </div>
-        <p className="muted small">{mode === 'label'
-          ? 'Foto nama produk, takaran saji, energi, dan ketiga makro. Periksa hasil bacaan sebelum mencatat.'
-          : 'Foto hidangan atau tulis isi piringmu. Periksa taksiran porsi dan pilih komponen yang kamu makan.'}</p>
-        <label className="ai-photo">
-          {preview ? <img src={preview} alt="Foto makanan" /> : <span>📷 Ambil / pilih foto makanan</span>}
-          <input key={mode + String(!!file)} type="file" accept="image/*" disabled={busy || saving} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setRes(null); }} />
-        </label>
-        {file && <button disabled={busy || saving} className="link small" onClick={() => { setFile(null); setRes(null); }}>Hapus foto</button>}
-        {mode === 'meal' && <>
-        <textarea disabled={busy || saving} rows={3} maxLength={600} value={text} onChange={(e) => { setText(e.target.value); setRes(null); }}
-          placeholder="mis. nasi uduk, telur balado, orek tempe, kerupuk. Sebut jumlah bila tahu: 2 centong, porsi besar…" />
-        <div className="chips">
-          {EXAMPLES.map((x) => <button key={x} disabled={busy || saving} className="chip" onClick={() => { setText(x); setRes(null); }}>{x}</button>)}
-        </div>
-        </>}
-        <button className="btn primary" disabled={saving || busy || (!file && (mode === 'label' || !text.trim()))} onClick={run}>{busy ? 'Menganalisis…' : mode === 'label' ? 'Baca label' : 'Hitung dengan AI'}</button>
-        <p className="muted tiny">Foto & teks dikirim ke Google Gemini untuk dianalisis. Jangan sertakan info pribadi.</p>
-        {err && <p className="err">{err}</p>}
+  return <form className="card ai-result" onSubmit={e=>{e.preventDefault();void submit();}}>
+    <h3>{label?'Draft label gizi':'Draft makanan'}</h3>
+    {candidate && <div className="muted small">
+      <p>Identitas: {({exact:'cocok',likely:'mungkin cocok',unknown:'belum diketahui'})[candidate.confidence.identity]} · Porsi: {({weighed:'ditimbang',official:'resmi',converted:'konversi',estimated:'perkiraan',unknown:'belum diketahui'})[candidate.confidence.portion]} · Sumber nutrisi: {({label:'label',composition:'komposisi',recipe:'resep',ai:'estimasi AI',unknown:'belum diketahui'})[candidate.confidence.nutrients]}. Bukan probabilitas akurasi.</p>
+      {candidate.range&&<p>Rentang awal: {candidate.range.min}–{candidate.range.max} {candidate.unit}. Jumlah aktual perlu diperiksa.</p>}
+      {candidate.assumptions?.map((a,i)=><p key={i}>{a}</p>)}
+      {candidate.clarification&&<p className="warn">{candidate.clarification}</p>}
+    </div>}
+    <p className="small muted">Isi nilai pada satu takaran acuan, lalu masukkan jumlah yang dimakan. Makro kosong berarti tidak diketahui. Buffer 0%.</p>
+    <fieldset disabled={locked||busy||done} style={{border:0,padding:0,margin:0,minWidth:0}}>
+      <div className="grid2">
+        <label className="span2">Nama makanan<input required maxLength={120} value={draft.name} onChange={e=>update('name',e.target.value)}/></label>
+        <label>Unit<select value={draft.unit} disabled={!!candidate} onChange={e=>{setDraft(d=>({...emptyDraft(e.target.value as DraftInput['unit']),name:d.name}));setConfirmed(false);}}><option value="porsi">Porsi</option><option value="g">Gram</option><option value="ml">mL</option></select></label>
+        <label>Takaran acuan<input inputMode="decimal" value={draft.reference} onChange={e=>update('reference',e.target.value)} required/></label>
+        <label>Jumlah dimakan<input inputMode="decimal" value={draft.consumed} onChange={e=>update('consumed',e.target.value)} required/></label>
+        {(['kcal','p','c','f'] as const).map((k,i)=><label key={k}>{['Energi acuan (kkal)','Protein acuan (g)','Karbo acuan (g)','Lemak acuan (g)'][i]}<input inputMode="decimal" value={draft[k]} onChange={e=>update(k,e.target.value)} required={k==='kcal'}/></label>)}
+        <label>Waktu makan<select value={slot} onChange={e=>{setSlot(e.target.value as MealSlot);setConfirmed(false);}}>{MEAL_SLOTS.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
       </div>
+      <label className="check"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>{label?'Saya telah mencocokkan angka, satuan, dan nama produk dengan label.':'Saya telah memeriksa makanan, jumlah, dan angka nutrisi.'}</label>
+    </fieldset>
+    <p role="status">{total? <><b>{fmt(total.kcal,1)} kkal</b> · P {formatKnown(total.p??0,total.p===null?1:0)} · K {formatKnown(total.c??0,total.c===null?1:0)} · L {formatKnown(total.f??0,total.f===null?1:0)} g</>:'Lengkapi takaran dan angka yang valid.'}</p>
+    {error&&<p role="alert" className="err">{error}</p>}
+    <button className="btn primary" disabled={!confirmed||!total||busy||done}>{done?'Tersimpan':busy?'Menyimpan…':locked?'Ulangi penyimpanan yang sama':'Konfirmasi & catat'}</button>
+  </form>;
+}
 
-      {rows.length > 0 && (
-        <div className="card ai-result">
-          {res?.summary && <p className="muted small">{res.summary}</p>}
-          <fieldset disabled={saving} style={{ padding: 0, margin: 0, border: 0, minWidth: 0 }}>
-          <ul className="ai-items">
-            {rows.map((r) => {
-              const n = chosen(r);
-              return (
-                <li key={r.i} className={skip[r.i] ? 'off' : ''}>
-                  <div className="ai-item-head">
-                    <label className="check">
-                      <input type="checkbox" checked={!skip[r.i]} onChange={(e) => setSkip({ ...skip, [r.i]: !e.target.checked })} />
-                      <b>{r.it.name}</b>
-                    </label>
-                    <span className="ai-kcal"><b>{Math.round(n.kcal)}</b> kkal</span>
-                  </div>
-                  <small className="muted">
-                    ±{Math.round(r.it.grams)} {r.it.unit} · P {fmt(n.p)} · K {fmt(n.c)} · L {fmt(n.f)} g · keyakinan {r.it.confidence}
-                  </small>
-                  {r.it.note && <small className="muted tiny">{r.it.note}</small>}
-                  <div className="ai-actions">
-                    {r.match && (
-                      <div className="seg small">
-                        <button className={src[r.i] !== 'db' ? 'on' : ''} onClick={() => setSrc({ ...src, [r.i]: 'ai' })}>Angka AI</button>
-                        <button className={src[r.i] === 'db' ? 'on' : ''} onClick={() => setSrc({ ...src, [r.i]: 'db' })} title={r.match.food.n}>
-                          Database: {r.match.food.n} ({Math.round(r.match.n.kcal)})
-                        </button>
-                      </div>
-                    )}
-                    <button className="link small" onClick={() => onPick(src[r.i] === 'db' && r.match ? r.match.food : r.food)}>Ubah porsi & catat satu</button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          </fieldset>
-          <p className="muted tiny">Estimasi tanpa tambahan kalori. Angka bisa berbeda sesuai porsi, minyak, dan resep. Catatan tidak dipublikasikan.</p>
-          <div className="ai-total">
-            <div><b>{Math.round(total.kcal)} kkal</b> <small className="muted">P {fmt(total.p, 0)} · K {fmt(total.c, 0)} · L {fmt(total.f, 0)} g</small></div>
-            <select value={slot} onChange={(e) => setSlot(e.target.value as MealSlot)}>
-              {MEAL_SLOTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-            </select>
-            <button className="btn primary" disabled={saving || !rows.some((r) => !skip[r.i])} onClick={logAll}>{saving ? 'Menyimpan…' : 'Catat semua'}</button>
-          </div>
-        </div>
-      )}
+export function AiPanel({api,initialText='',onLabelManual}: {api:LogApi;initialText?:string;onLabelManual:()=>void}) {
+  const [mode,setMode]=useState<Mode>('meal'),[query,setQuery]=useState(initialText);
+  const [selected,setSelected]=useState<Food|null>(null),[showDraft,setShowDraft]=useState(false),[version,setVersion]=useState(0);
+  const [draftPending,setDraftPending]=useState(false);
+  const [consent,setConsent]=useState(false),[preview,setPreview]=useState<string|null>(null),[err,setErr]=useState('');
+  const request=useRef(0);
+  useEffect(()=>()=>{request.current++;},[]);
+  function clearPhoto(){request.current++;setPreview(null);setConsent(false);}
+  const matches=useMemo(()=>query.trim().length>=2?search(api.index,query,6,[],{partial:false,typo:false}):[],[api.index,query]);
+  const item=selected?catalogItem(selected):null;
+  function changeMode(v:Mode){if(draftPending)return;setMode(v);setSelected(null);setShowDraft(false);clearPhoto();setErr('');}
+  return <div className="ai-panel">
+    <div className="card ai-input">
+      <div className="seg" aria-label="Jenis draft">{(['meal','label'] as const).map(v=><button disabled={draftPending} key={v} aria-pressed={v===mode} className={v===mode?'on':''} onClick={()=>changeMode(v)}>{v==='meal'?'Hidangan':'Label gizi'}</button>)}</div>
+      <p className="muted small">Pemindaian otomatis AI live masih ditahan. Foto hanya untuk referensi visual di perangkat; tidak dikirim atau disimpan sebagai foto di jurnal.</p>
+      <label className="check"><input type="checkbox" checked={consent} onChange={e=>{if(e.target.checked)setConsent(true);else clearPhoto();}}/> Izinkan pratinjau foto sementara di halaman ini.</label>
+      <label className="ai-photo">{preview?<img src={preview} alt="Referensi foto lokal"/>:<span>Pilih foto referensi (opsional)</span>}
+        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!consent} onChange={async e=>{
+          const f=e.target.files?.[0];e.target.value='';const gen=++request.current;setPreview(null);setErr('');
+          if(!f)return;
+          try{const p=await imageToPayload(f);if(gen===request.current)setPreview('data:'+p.mime+';base64,'+p.data);}
+          catch{if(gen===request.current)setErr('Foto tidak dapat dibaca. Gunakan JPG, PNG atau WebP yang valid, atau lanjutkan manual.');}
+        }}/></label>
+      {preview&&<button className="link" onClick={clearPhoto}>Hapus foto referensi</button>}
+      {err&&<p role="alert" className="err">{err}</p>}
+      {mode==='meal'?<>
+        <label>Cari satu komponen di katalog lokal<input value={query} onChange={e=>{setQuery(e.target.value);setSelected(null);setShowDraft(false);}} maxLength={120} disabled={draftPending}/></label>
+        {matches.map(f=><button disabled={draftPending} className="btn soft block" key={f.id} onClick={()=>{setSelected(f);setShowDraft(true);setVersion(v=>v+1);}}>{f.n}{f.m?' · '+f.m:''}</button>)}
+        {query.trim().length>=2&&!matches.length&&<p className="muted small">Tidak ada padanan pasti. Isi komponen sendiri, tanpa menebak nutrisi.</p>}
+      </>:<button disabled={draftPending} className="link" onClick={()=>{clearPhoto();onLabelManual();}}>Buat produk dari label untuk dipakai lagi</button>}
+      <button disabled={draftPending} className="btn soft block" onClick={()=>{setSelected(null);setShowDraft(true);setVersion(v=>v+1);}}>Isi draft manual</button>
     </div>
-  );
+    {draftPending&&<p className="warn small">Periksa penyimpanan sebelum meninggalkan halaman. Jika belum terkonfirmasi, ulangi draft yang sama; jangan membuat draft baru.</p>}
+    {showDraft&&<DraftEditor key={version} candidate={item??undefined} label={mode==='label'} date={api.date} slotHint={api.slotHint} save={api.saveLog} onPending={setDraftPending} onDone={()=>{clearPhoto();api.notify('Draft tercatat');setShowDraft(false);}}/>}
+  </div>;
 }

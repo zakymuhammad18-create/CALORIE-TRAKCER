@@ -1,4 +1,3 @@
-import { supabase } from '../data/supabase';
 import { type Food, normalize, completeNutrientsFor, type Nutrients, search, type SearchIndex } from './foods';
 
 export interface AiItem extends Nutrients {
@@ -16,44 +15,28 @@ export interface AiResult {
   summary: string;
 }
 
-const ENDPOINT = '/.netlify/functions/ai-estimate';
-
-/** Perkecil foto (sisi terpanjang 1024 px, JPEG) agar cepat dan hemat kuota. */
+/** Local preview only; rasterize so original metadata is not retained. */
 export async function imageToPayload(file: File, maxSide = 1024): Promise<{ mime: string; data: string }> {
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size === 0 || file.size > 5_000_000) throw new Error('Gunakan JPG, PNG atau WebP maksimal 5 MB.');
+  if (!Number.isSafeInteger(maxSide) || maxSide < 1 || maxSide > 2048) throw new Error('Ukuran foto tidak valid.');
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-  return { mime: 'image/jpeg', data: dataUrl.slice(dataUrl.indexOf(',') + 1) };
+  try {
+    if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > 24_000_000) throw new Error('Resolusi foto terlalu besar.');
+    const scale = Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale)); canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const ctx=canvas.getContext('2d'); if (!ctx) throw new Error('Foto tidak dapat dibaca.');
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    const url=canvas.toDataURL('image/jpeg',.82);
+    canvas.width=0;canvas.height=0;
+    if (!url.startsWith('data:image/jpeg;base64,')) throw new Error('Foto tidak dapat dibaca.');
+    return {mime:'image/jpeg',data:url.slice(url.indexOf(',')+1)};
+  } finally {bitmap.close();}
 }
 
-export async function estimateWithAi(input: { mode?: 'meal' | 'label'; text?: string; image?: { mime: string; data: string } }): Promise<AiResult> {
-  const headers: Record<string, string> = { 'content-type': 'application/json' };
-  if (supabase) {
-    const { data } = await supabase.auth.getSession();
-    if (data.session) headers.authorization = `Bearer ${data.session.access_token}`;
-  }
-  let r: Response;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 30000);
-  try {
-    r = await fetch(ENDPOINT, { method: 'POST', headers, body: JSON.stringify(input), signal: ctrl.signal });
-  } catch {
-    throw new Error(ctrl.signal.aborted ? 'AI terlalu lama. Coba lagi atau catat manual.' : 'Tidak bisa menghubungi server AI. Periksa koneksi internet.');
-  } finally { clearTimeout(timer); }
-  const body = (await r.json().catch(() => null)) as (AiResult & { error?: string }) | null;
-  if (!r.ok || !body || !Array.isArray(body.items)) {
-    if (r.status === 404) throw new Error('Fitur AI hanya berjalan di situs Netlify (bukan mode pengembangan lokal).');
-    throw new Error(body?.error ?? `Server AI error (${r.status}).`);
-  }
-  if (input.mode === 'label' && (body.mode !== 'label' || body.items.length !== 1)) {
-    throw new Error('Belum ada label yang terbaca. Isi manual melalui + Buat sendiri.');
-  }
-  return body;
+/** No network path while NOURISH HOLD is in force. */
+export async function estimateWithAi(_input: { mode?: 'meal' | 'label'; text?: string; image?: { mime: string; data: string } }): Promise<AiResult> {
+  throw new Error('Analisis AI live ditahan. Gunakan draft lokal.');
 }
 
 /** Ubah komponen hasil AI menjadi Food sementara (gizi per 100 g/ml) agar bisa disesuaikan gramnya. */

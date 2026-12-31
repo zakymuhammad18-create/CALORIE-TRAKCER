@@ -18,10 +18,10 @@ export function Onboarding({ initialName, onDone }: { initialName: string; onDon
         {STEPS.map((s, i) => <span key={s} className={i === step ? 'on' : i < step ? 'done' : ''}>{i + 1}. {s}</span>)}
       </div>
       <section className="card">
-        {step === 0 && (<><h2>Kenalan dulu</h2><p className="muted">Data ini dipakai menghitung BMR (energi saat istirahat) dan kebutuhan kalori harianmu.</p><BodyFields p={p} set={set} /></>)}
-        {step === 1 && (<><h2>Keseharianmu</h2><p className="muted">Menentukan faktor aktivitas dan tempat makan yang direkomendasikan.</p><LifestyleFields p={p} set={set} /></>)}
+        {step === 0 && (<><h2>Kenalan dulu</h2><p className="muted">Data profil tidak digunakan untuk target otomatis saat mode pencatatan netral.</p><BodyFields p={p} set={set} /></>)}
+        {step === 1 && (<><h2>Keseharianmu</h2><p className="muted">Simpan preferensi keseharian, tanpa saran otomatis.</p><LifestyleFields p={p} set={set} /></>)}
         {step === 2 && (<><h2>Apa tujuanmu?</h2><GoalFields p={p} set={set} /><PreferenceFields p={p} set={set} /></>)}
-        {step === 3 && (<><h2>Target harianmu, {p.name || 'kamu'}</h2><PlanSummary p={p} /><details className="small"><summary>Atur target kalori / air sendiri</summary><TargetFields p={p} set={set} /></details></>)}
+        {step === 3 && (<><h2>Ringkasan pencatatanmu, {p.name || 'kamu'}</h2><PlanSummary p={p} /><details className="small"><summary>Pengaturan target</summary><TargetFields p={p} set={set} /></details></>)}
         <div className="row-between">
           <button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Kembali</button>
           {step < STEPS.length - 1 ? (

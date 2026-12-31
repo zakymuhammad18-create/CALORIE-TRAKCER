@@ -46,6 +46,8 @@ export interface Food {
   core?: 1;
   /** Makanan buatan pengguna. */
   custom?: 1;
+  /** User-confirmed label, never substituted with recipe or adjustment. */
+  labelVerified?: true;
 }
 
 export interface Nutrients {
@@ -98,15 +100,15 @@ export function portionOptions(f: Food): PortionOption[] {
     ];
   }
   const out: PortionOption[] = [];
-  if (f.u) for (const [i, u] of f.u.entries()) out.push({ id: `u${i}`, label: u.l, amount: u.g });
-  else if (f.sg) out.push({ id: 'sg', label: f.sl, amount: f.sg });
-  if (f.pk && f.pk !== f.sg) out.push({ id: 'pk', label: `1 kemasan (${f.pk} ${f.b})`, amount: f.pk });
+  if (f.u) { for (const [i, u] of f.u.entries()) if (Number.isFinite(u.g) && u.g > 0) out.push({ id: `u${i}`, label: u.l, amount: u.g }); }
+  else if (f.sg && Number.isFinite(f.sg) && f.sg > 0) out.push({ id: 'sg', label: f.sl, amount: f.sg });
+  if (f.pk && Number.isFinite(f.pk) && f.pk > 0 && f.pk !== f.sg) out.push({ id: 'pk', label: `1 kemasan (${f.pk} ${f.b})`, amount: f.pk });
   if (!out.some((o) => o.amount === 100)) out.push({ id: '100', label: `100 ${f.b}`, amount: 100 });
   return out;
 }
 
 type NutritionInput = Pick<Food, 'b' | 'kcal' | 'p' | 'c' | 'f'> & { conf?: Food['conf'] };
-type MeasuredNutrition = { kcal: number; p: number | null; c: number | null; f: number | null };
+export type MeasuredNutrition = { kcal: number; p: number | null; c: number | null; f: number | null };
 
 /** No adjustment to labels or estimates. A calibrated estimate policy needs separate validation. */
 export function nutrientsFor(f: NutritionInput, amount: number): MeasuredNutrition | null {
@@ -119,10 +121,26 @@ export function nutrientsFor(f: NutritionInput, amount: number): MeasuredNutriti
 }
 
 /** The existing diary schema needs four numbers. Never substitute zero for missing data. */
+/** Convert only within matching units; require actual mass/volume per serving or density. */
+export function measuredForUnit(f: NutritionInput & { sg?: number }, amount: number, unit: Basis, densityGPerMl?: number): MeasuredNutrition | null {
+  if (!Number.isFinite(amount) || amount <= 0 || !['g','ml','porsi'].includes(unit)) return null;
+  if (unit === f.b) return nutrientsFor(f, amount);
+  if (unit === 'porsi' && (f.b === 'g' || f.b === 'ml') && f.sg && Number.isFinite(f.sg) && f.sg > 0) return nutrientsFor(f, amount * f.sg);
+  if ((unit === 'g' && f.b === 'ml') || (unit === 'ml' && f.b === 'g')) {
+    if (!densityGPerMl || !Number.isFinite(densityGPerMl) || densityGPerMl <= 0) return null;
+    return nutrientsFor(f, unit === 'ml' ? amount * densityGPerMl : amount / densityGPerMl);
+  }
+  return null;
+}
+
 export function completeNutrientsFor(f: NutritionInput, amount: number): Nutrients | null {
   const n = nutrientsFor(f, amount);
   if (!n || n.p === null || n.c === null || n.f === null) return null;
   return { kcal: n.kcal, p: n.p, c: n.c, f: n.f };
+}
+
+export function validOptionalNutrient(value: string): boolean {
+  return !value.trim() || readLabelNumber(value) !== null;
 }
 
 export function readLabelNumber(value: string): number | null {
@@ -130,6 +148,44 @@ export function readLabelNumber(value: string): number | null {
   if (!/^(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)$/.test(raw)) return null;
   const n = Number(raw);
   return Number.isFinite(n) ? n : null;
+}
+
+
+/** Strict parser: a missing field is unknown, an explicit zero is known. */
+export function persistedNutrient(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null;
+  if (typeof value !== 'string') return null;
+  return readLabelNumber(value);
+}
+
+export function addMeasured(a: MeasuredNutrition, b: MeasuredNutrition): MeasuredNutrition {
+  const sum = (x: number | null, y: number | null) => x === null || y === null ? null : x + y;
+  return { kcal: a.kcal + b.kcal, p: sum(a.p,b.p), c: sum(a.c,b.c), f: sum(a.f,b.f) };
+}
+
+/** Sum known observations, separately count unknowns. Never present a subtotal as complete. */
+export function aggregateNutrition(rows: readonly MeasuredNutrition[]) {
+  const totals = { ...ZERO };
+  const missing = { p: 0, c: 0, f: 0 };
+  for (const row of rows) {
+    totals.kcal += row.kcal;
+    for (const key of ['p','c','f'] as const) {
+      const value = persistedNutrient(row[key]);
+      if (value === null) missing[key]++;
+      else totals[key] += value;
+    }
+  }
+  return { ...totals, totals, missing, rowCount: rows.length };
+}
+
+export function formatKnown(value: number, missing: number, digits = 1): string {
+  return missing ? (value === 0 ? '— (belum lengkap)' : fmt(value, digits) + ' + ?') : fmt(value, digits);
+}
+
+/** Preserve per-entry values by rounding only final snapshot values. */
+export function roundMeasured(n: MeasuredNutrition): MeasuredNutrition {
+  const round = (x: number | null) => x === null ? null : Math.round(x * 10) / 10;
+  return { kcal: round(n.kcal)!, p: round(n.p), c: round(n.c), f: round(n.f) };
 }
 
 export function addN(a: Nutrients, b: Nutrients): Nutrients {
@@ -141,7 +197,8 @@ export function formatAmount(f: Pick<Food, 'b'>, amount: number): string {
   return `${fmt(amount)} ${f.b}`;
 }
 
-export function fmt(x: number, digits = 1): string {
+export function fmt(x: number | null, digits = 1): string {
+  if (x === null || !Number.isFinite(x)) return "—";
   const r = Math.round(x * 10 ** digits) / 10 ** digits;
   return r.toLocaleString('id-ID', { maximumFractionDigits: digits });
 }
