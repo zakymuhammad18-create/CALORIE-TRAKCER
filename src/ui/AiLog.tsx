@@ -1,3 +1,5 @@
+import {availableVision,type VisionProvider,readCloud,reconcileMeal} from '../lib/vision-cloud';
+import {supabase} from '../data/supabase';
 import {readPhoto,type VisionResult} from '../lib/vision';
 import {PlateReview,manualPlate} from './PlateReview';
 import {PLATES} from '../lib/plates';
@@ -71,14 +73,35 @@ export function AiPanel({api,initialText='',onLabelManual}: {api:LogApi;initialT
   const [selected,setSelected]=useState<Food|null>(null),[showDraft,setShowDraft]=useState(false),[version,setVersion]=useState(0);
   const [draftPending,setDraftPending]=useState(false);
   const [consent,setConsent]=useState(false),[preview,setPreview]=useState<string|null>(null),[err,setErr]=useState('');
+  const [cloud,setCloud]=useState(api.canShare);
+  const [provider,setProvider]=useState<VisionProvider|null|undefined>();
+  useEffect(()=>{
+    if(!api.canShare||!cloud)return;
+    const ctrl=new AbortController();
+    const timeout=setTimeout(()=>ctrl.abort(),6000);
+    let active=true;
+    setProvider(undefined);
+    setConsent(false);
+    availableVision(ctrl.signal).then(value=>{if(active)setProvider(value)}).finally(()=>clearTimeout(timeout));
+    return ()=>{active=false;clearTimeout(timeout);ctrl.abort()};
+  },[api.canShare,cloud]);
   const request=useRef(0), scan=useRef<AbortController|null>(null), file=useRef<File|null>(null);
   const [reading,busyScan]=useState(false),[plate,setPlate]=useState<VisionResult|null>(null),[manual,setManual]=useState(false);
+  const picker=useRef<HTMLInputElement>(null);
+  function choosePhoto(camera:boolean){
+    const input=picker.current;
+    if(!input||reading||draftPending)return;
+    if(camera)input.setAttribute('capture','environment');
+    else input.removeAttribute('capture');
+    input.click();
+  }
   async function recognize(){
-    if(!file.current||!consent||reading||draftPending)return;
+    if(!file.current||!preview||!consent||scan.current||reading||draftPending)return;
     const ctl=new AbortController();scan.current=ctl;busyScan(true);setErr('');setPlate(null);setShowDraft(false);
-    try {const r=await readPhoto(file.current,mode,ctl.signal);if(!ctl.signal.aborted){setManual(false);setPlate(r)}}
+    try {const r=cloud?await readCloud(provider??null,preview.split(',')[1]!,mode,consent,(await supabase?.auth.getSession())?.data.session?.access_token,ctl.signal):await readPhoto(file.current,mode,ctl.signal);
+      if(!ctl.signal.aborted){setManual(false);setPlate(mode==='meal'?reconcileMeal(r,api.foods):r);setVersion(v=>v+1);file.current=null}}
     catch(e){if(!ctl.signal.aborted)setErr((e as Error).message)}
-    finally{if(scan.current===ctl){busyScan(false);scan.current=null;file.current=null;setConsent(false);setPreview(null)}}
+    finally{if(scan.current===ctl){busyScan(false);scan.current=null;setConsent(false)}}
   }
 
   useEffect(()=>()=>{request.current++;scan.current?.abort();file.current=null;},[]);
@@ -89,18 +112,22 @@ export function AiPanel({api,initialText='',onLabelManual}: {api:LogApi;initialT
   return <div className="ai-panel">
     <div className="card ai-input">
       <div className="seg" aria-label="Jenis draft">{(['meal','label'] as const).map(v=><button disabled={draftPending||reading} key={v} aria-pressed={v===mode} className={v===mode?'on':''} onClick={()=>changeMode(v)}>{v==='meal'?'Hidangan':'Label gizi'}</button>)}</div>
-      <p className="muted small">Model gambar di perangkat dapat membaca foto jika sudah tersedia. Foto tetap di perangkat dan dilepas setelah pemindaian. Periksa perkiraan sebelum mencatat.</p>
-      <label className="check"><input type="checkbox" checked={consent} onChange={e=>{if(e.target.checked)setConsent(true);else clearPhoto();}}/> Izinkan pratinjau foto sementara dan analisis di perangkat.</label>
-      <label className="ai-photo">{preview?<img src={preview} alt="Referensi foto lokal"/>:<span>Pilih foto referensi (opsional)</span>}
-        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!consent||reading||draftPending} onChange={async e=>{
+      <p className="muted small">Pilih foto makanan atau label gizi. Pratinjau dibuat di perangkat. {mode==='meal'?'Ambil foto sedikit miring dari atas. Tampilkan seluruh piring dan sendok sebagai pembanding. Berat hanya perkiraan. Konfirmasi porsi yang dimakan.':'Foto label dari depan, tanpa pantulan. Sertakan takaran saji dan seluruh kolom gizi.'}</p>
+      {api.canShare?<div className="seg">{[true,false].map(v=><button key={String(v)} disabled={reading||draftPending} aria-pressed={cloud===v} className={cloud===v?'on':''} onClick={()=>{setCloud(v);setConsent(false);setErr('')}}>{v?'Cloud':'Perangkat'}</button>)}</div>:<p className="small">Masuk ke akun untuk opsi cloud. Mode perangkat memerlukan model lokal.</p>}
+      <div className="grid2"><button className="btn soft" disabled={reading||draftPending} onClick={()=>choosePhoto(true)}>Buka kamera</button>
+        <button className="btn soft" disabled={reading||draftPending} onClick={()=>choosePhoto(false)}>Pilih dari galeri</button></div>
+      {preview&&<div className="ai-photo"><img src={preview} alt="Referensi foto lokal" style={{objectFit:'contain'}}/></div>}
+        <input hidden ref={picker} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" disabled={reading||draftPending} onChange={async e=>{
           const f=e.target.files?.[0];e.target.value='';const gen=++request.current;setPreview(null);setErr('');
-          file.current=null;setPlate(null);if(!f)return;
-          try{const p=await imageToPayload(f);if(gen===request.current){file.current=f;setPreview('data:'+p.mime+';base64,'+p.data);}}
-          catch{if(gen===request.current)setErr('Foto tidak dapat dibaca. Gunakan JPG, PNG atau WebP yang valid, atau lanjutkan manual.');}
-        }}/></label>
-      {preview&&<button className="btn primary block" disabled={reading||draftPending} onClick={recognize}>{reading?'Membaca foto…':mode==='label'?'Baca label di perangkat':'Kenali isi piring'}</button>}
-      {preview&&<button className="link"  onClick={clearPhoto}>Hapus foto referensi</button>}
-      {err&&<p role="alert" className="err">{err}</p>}
+          file.current=null;setConsent(false);setPlate(null);setShowDraft(false);if(!f)return;
+          try{const p=await imageToPayload(f,mode==='label'?1800:1280);if(gen===request.current){file.current=new File([Uint8Array.from(atob(p.data),x=>x.charCodeAt(0))],'meal.jpg',{type:p.mime});setPreview('data:'+p.mime+';base64,'+p.data);}}
+          catch{if(gen===request.current)setErr('Foto tidak dapat dibaca. Gunakan JPG, PNG atau WebP hingga 12 MB. Jika HEIC tidak didukung perangkat ini, ekspor sebagai JPG.');}
+        }}/>
+        {cloud&&!provider&&<p role="status">{provider===undefined?'Memeriksa layanan tanpa mengirim foto…':'Cloud belum tersedia. Foto tetap di perangkat. Coba mode Perangkat atau isi manual.'}</p>}
+       {preview&&file.current&&(!cloud||provider)&&<label className="check"><input type="checkbox" disabled={reading||draftPending} checked={consent} onChange={e=>setConsent(e.target.checked)}/>{cloud?(provider==='gemini'?'Saya setuju foto makanan dikirim melalui TAKARAN ke Google Gemini untuk analisis. Google dapat memakai foto untuk pelatihan dan tinjauan manusia. Jangan kirim foto pribadi atau sensitif.':'Saya setuju foto makanan dikirim melalui TAKARAN ke OpenAI untuk analisis. Log keamanan dapat disimpan hingga 30 hari atau lebih jika diwajibkan. Hindari gambar pribadi atau sensitif.'):'Izinkan analisis di perangkat. Foto tetap lokal.'}</label>}
+      {preview&&file.current&&<button className="btn primary block" disabled={!consent||reading||draftPending||(cloud&&!provider)} onClick={recognize}>{reading?'Membaca foto…':mode==='label'?'Baca label':'Kenali isi piring'}</button>}
+      {preview&&<button className="link"  onClick={clearPhoto}>{reading?'Batalkan pemindaian':'Hapus foto referensi'}</button>}
+      {reading&&<p role="status">Membaca foto…</p>}{err&&<p role="alert" className="err">{err} {preview?'Setujui kembali untuk mengulang.':''}</p>}
       {mode==='meal'?<>
         <label>Urai menu secara manual<select value="" disabled={draftPending||reading} onChange={e=>{if(!e.target.value)return;setShowDraft(false);setManual(true);setPlate(manualPlate(e.target.value));setVersion(v=>v+1);setErr('')}}><option value="">Pilih menu, misalnya bubur ayam</option>{PLATES.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
         <label>Cari satu komponen di katalog lokal<input value={query} onChange={e=>{setQuery(e.target.value);setSelected(null);setShowDraft(false);}} maxLength={120} disabled={draftPending||reading}/></label>

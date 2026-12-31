@@ -88,7 +88,8 @@ function packSize(s: string, basis: 'g' | 'ml'): number | null {
     const isVol = ['ml', 'cl', 'l', 'ltr', 'liter', 'litre'].includes(u);
     if (isVol !== (basis === 'ml')) continue;
     const k = u === 'kg' || u === 'l' || u === 'ltr' || u === 'liter' || u === 'litre' ? 1000 : u === 'cl' ? 10 : 1;
-    const x = v * k;
+    const multiple = s.slice(0,m.index).match(/(\d+)\s*[x×]\s*$/i);
+    const x = v * k * Number(multiple?.[1] ?? 1);
     if (x >= 1 && x <= 5000) return Math.round(x * 10) / 10;
   }
   return null;
@@ -148,8 +149,16 @@ export function offToFood(p: OffProduct): Food | null {
 
   const quantity = text(p.quantity);
   const servingSize = text(p.serving_size);
-  const unitHint = p.serving_quantity_unit === 'ml' ? 'ml' : p.serving_quantity_unit === 'g' ? 'g' : null;
-  const basis = unitOf(quantity) ?? unitHint ?? unitOf(servingSize) ?? 'g';
+  const unitHint: 'ml' | 'g' | null = p.serving_quantity_unit === 'ml' ? 'ml' : p.serving_quantity_unit === 'g' ? 'g' : null;
+  const units = [unitOf(quantity), unitHint, unitOf(servingSize)].filter(u => u !== null);
+  // A liquid pack can contain a serving expressed by weight. Without density
+  // there is no safe way to scale between the two.
+  if (new Set(units).size > 1) return null;
+  const basis = units[0] ?? 'g';
+  if (basis === 'ml' && [quantity,servingSize].some(s=>
+    unitOf(s.replace(/(?:ml|cl|dl|ltr|lt|liter|litre|fl\.?\s?oz|l)\b/gi,' '))==='g')) return null;
+  const printedServing=packSize(servingSize,basis);
+  if (sq !== null && printedServing !== null && Math.abs(sq-printedServing)>0.05) return null;
   const isMl = basis === 'ml';
   const brand = text(p.brands).split(',')[0]?.trim() || null;
   const pk = packSize(quantity, basis);
@@ -166,7 +175,7 @@ export function offToFood(p: OffProduct): Food | null {
     p: round(prot.v),
     c: round(carb.v),
     f: round(fat.v),
-    conf: 'A',
+    conf: 'C', src: 'off',
     v: 'kemasan',
     s: ['snack'],
     d: isMl ? 1 : 0,
@@ -200,6 +209,7 @@ export interface OffSearchResult {
   failedSources: OffSourceFailure[];
   /** true bila diambil dari cache memori (tanpa permintaan baru). */
   cached: boolean;
+  stale?: true;
 }
 
 export interface OffOptions {
@@ -216,7 +226,7 @@ export interface OffOptions {
   /** Pakai cache 10 menit. Default true. */
   cache?: boolean;
   /** Pengganti fetch (untuk test). */
-  fetch?: (url: string, init: { signal: AbortSignal }) => Promise<Response>;
+  fetch?: (url: string, init: { signal: AbortSignal; credentials?: RequestCredentials; referrerPolicy?: ReferrerPolicy; cache?: RequestCache; redirect?: RequestRedirect }) => Promise<Response>;
 }
 
 /** Error ramah (bahasa Indonesia) bila semua sumber Open Food Facts gagal. */
@@ -246,7 +256,7 @@ interface Opts {
   settleMs: number;
   maxResults: number;
   cache: boolean;
-  fetch: (url: string, init: { signal: AbortSignal }) => Promise<Response>;
+  fetch: (url: string, init: { signal: AbortSignal; credentials?: RequestCredentials; referrerPolicy?: ReferrerPolicy; cache?: RequestCache; redirect?: RequestRedirect }) => Promise<Response>;
 }
 
 function withDefaults(o: OffOptions = {}): Opts {
@@ -322,7 +332,7 @@ async function fetchOnce(url: string, signal: AbortSignal | undefined, o: Opts):
   try {
     let r: Response;
     try {
-      r = await o.fetch(url, { signal: ctl.signal });
+      r = await o.fetch(url, { signal: ctl.signal, credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store', redirect:'error' });
     } catch (e) {
       if (signal?.aborted) throw abortError(signal);
       if (timedOut) throw new SourceError('timeout');
@@ -621,6 +631,9 @@ function friendlyMessage(f: OffSourceFailure[]): string {
   if (f.length && f.every((x) => x.reason === 'network')) {
     return 'Gagal terhubung ke Open Food Facts. Periksa koneksi internet, lalu coba lagi.';
   }
+  if (f.some(x=>x.reason==='bad_response')) return 'Format data produk tidak dapat dibaca. Cek label produk.';
+  if (f.some(x=>x.status===403||x.status===401)) return 'Akses sumber produk ditolak. Gunakan katalog lokal atau label.';
+  if (f.some(x=>x.status===400)) return 'Permintaan ditolak. Coba nama produk yang lebih singkat.';
   return 'Pencarian online (Open Food Facts) sedang gangguan. Coba lagi sebentar lagi, atau buat makanan sendiri dari label kemasan.';
 }
 
@@ -635,6 +648,7 @@ export async function searchOffDetailed(query: string, signal?: AbortSignal, opt
   if (variants.length === 0) return { items: [], query: '', okSources: [], failedSources: [], cached: false };
   const key = variants[0]!;
   const hit = o.cache ? state.cache.get(key) : undefined;
+  if (signal?.aborted) throw abortError(signal);
   if (hit && Date.now() - hit.t < CACHE_TTL) return { ...hit.r, cached: true };
 
   let ids: OffSourceId[] = ['search-a-licious', 'off-id'];
@@ -651,6 +665,11 @@ export async function searchOffDetailed(query: string, signal?: AbortSignal, opt
     // Berhenti bila ada hasil, atau bila semua sumber gagal (mengulang hanya memperparah rate limit).
     if (items.length > 0 || wave.ok.length === 0) break;
     ids = wave.ok;
+  }
+  if (signal?.aborted) throw abortError(signal);
+  // Keep only public product metadata in the current tab, never extend stale TTL on failure.
+  if (!okAll.size && hit?.r.items.length && Date.now()-hit.t < 24*60*60_000) {
+    return {...hit.r,cached:true,stale:true,okSources:[],failedSources:failures};
   }
   if (okAll.size === 0) throw new OffSearchError(friendlyMessage(failures), failures);
   const failedBy = new Map<OffSourceId, OffSourceFailure>();

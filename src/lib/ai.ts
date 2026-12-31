@@ -15,11 +15,29 @@ export interface AiResult {
   summary: string;
 }
 
-/** Local preview only; rasterize so original metadata is not retained. */
+/** Local preview and consented upload; rasterize so original metadata is not retained. */
 export async function imageToPayload(file: File, maxSide = 1024): Promise<{ mime: string; data: string }> {
-  if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size === 0 || file.size > 5_000_000) throw new Error('Gunakan JPG, PNG atau WebP maksimal 5 MB.');
+  const type=file.type||(/\.hei[cf]$/i.test(file.name)?'image/heic':'');
+  if (!['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(type) || file.size === 0 || file.size > 12_000_000) throw new Error('Gunakan JPG, PNG atau WebP maksimal 12 MB.');
   if (!Number.isSafeInteger(maxSide) || maxSide < 1 || maxSide > 2048) throw new Error('Ukuran foto tidak valid.');
-  const bitmap = await createImageBitmap(file);
+  const bytes=new Uint8Array(await file.slice(0,16).arrayBuffer());
+  const signature=String.fromCharCode(...bytes);
+  const looksValid=type==='image/jpeg'?signature.startsWith('\xff\xd8\xff'):
+    type==='image/png'?signature.startsWith('\x89PNG\r\n\x1a\n'):
+    type==='image/webp'?signature.startsWith('RIFF')&&signature.slice(8,12)==='WEBP':
+    /^ftyp(heic|heix|hevc|hevx|mif1|msf1)/.test(signature.slice(4));
+  if(!looksValid)throw new Error('Isi foto tidak sesuai format.');
+  let bitmap:ImageBitmap|HTMLImageElement;
+  let localUrl:string|undefined;
+  try {bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});}
+  catch {
+    // Use the browser's native image codec if the bitmap API lacks HEIF support.
+    const img=new Image();
+    localUrl=URL.createObjectURL(file);
+    img.src=localUrl;
+    try {await img.decode();} catch {URL.revokeObjectURL(localUrl);throw Error('Konversi foto gagal. Ekspor sebagai JPEG.');}
+    bitmap=img;
+  }
   try {
     if (!bitmap.width || !bitmap.height || bitmap.width * bitmap.height > 24_000_000) throw new Error('Resolusi foto terlalu besar.');
     const scale = Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
@@ -27,11 +45,12 @@ export async function imageToPayload(file: File, maxSide = 1024): Promise<{ mime
     canvas.width=Math.max(1,Math.round(bitmap.width*scale)); canvas.height=Math.max(1,Math.round(bitmap.height*scale));
     const ctx=canvas.getContext('2d'); if (!ctx) throw new Error('Foto tidak dapat dibaca.');
     ctx.fillStyle='#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    const url=canvas.toDataURL('image/jpeg',.82);
+    let url=canvas.toDataURL('image/jpeg',maxSide>=1800 ? .9 : .82);
+    if(url.length>2666691)url=canvas.toDataURL('image/jpeg',.76);
     canvas.width=0;canvas.height=0;
-    if (!url.startsWith('data:image/jpeg;base64,')) throw new Error('Foto tidak dapat dibaca.');
+    if (url.length>2666691||!url.startsWith('data:image/jpeg;base64,')) throw new Error('Foto tidak dapat dibaca.');
     return {mime:'image/jpeg',data:url.slice(url.indexOf(',')+1)};
-  } finally {bitmap.close();}
+  } finally {if(localUrl)URL.revokeObjectURL(localUrl);if('close' in bitmap)bitmap.close();}
 }
 
 /** No network path while NOURISH HOLD is in force. */
