@@ -1,6 +1,7 @@
 import type { Food } from '../lib/foods';
+import { sameLog, sameLogSnapshot, validLogDate, validLogMetadata, validateLogSnapshot } from './log-snapshot';
 import type { Profile } from '../lib/metabolic';
-import type { LogEntry, Store, WaterEntry, WeightEntry } from './types';
+import type { LogEntry, MealSlot, Store, WaterEntry, WeightEntry } from './types';
 
 /** Penyimpanan di perangkat (mode tanpa server / pratinjau). */
 export class LocalStore implements Store {
@@ -12,7 +13,7 @@ export class LocalStore implements Store {
       const raw = this.ls.getItem(`takaran/${this.userKey}/${name}`);
       return raw ? (JSON.parse(raw) as T) : fallback;
     } catch {
-      return fallback;
+      throw new Error("Local data unreadable; no overwrite allowed.");
     }
   }
   private write(name: string, v: unknown): void {
@@ -26,16 +27,41 @@ export class LocalStore implements Store {
     return this.read<LogEntry[]>('logs', []).filter((e) => e.date >= from && e.date <= to);
   }
   async saveLog(e: LogEntry) {
-    const all = this.read<LogEntry[]>('logs', []).filter((x) => x.id !== e.id);
-    all.push(e);
-    this.write('logs', all);
+    validateLogSnapshot(e);
+    const all = this.read<LogEntry[]>('logs', []);
+    const existing = all.filter(x => x.id === e.id);
+    if (existing.length) {
+      if (existing.length === 1 && sameLog(existing[0]!, e)) return;
+      throw new Error('Diary operation ID conflict');
+    }
+    this.write('logs', [...all, e]);
+  }
+  async editLogMetadata(original: LogEntry, date: string, slot: MealSlot) {
+    if (!validLogMetadata(date, slot)) throw new Error('Invalid diary metadata');
+    const all = this.read<LogEntry[]>('logs', []);
+    const matches = all.filter(x => x.id === original.id);
+    const current = matches[0];
+    if (matches.length !== 1 || !current || !sameLogSnapshot(current, original))
+      throw new Error('Diary metadata edit conflict');
+    if (current.date === date && current.slot === slot) return;
+    if (!sameLog(current, original)) throw new Error('Diary metadata edit conflict');
+    this.write('logs', all.map(x => x.id === original.id ? { ...x, date, slot } : x));
   }
   async deleteLog(id: string) { this.write('logs', this.read<LogEntry[]>('logs', []).filter((x) => x.id !== id)); }
 
   async listWater(from: string, to: string) {
     return this.read<WaterEntry[]>('water', []).filter((e) => e.date >= from && e.date <= to);
   }
-  async addWater(e: WaterEntry) { this.write('water', [...this.read<WaterEntry[]>('water', []), e]); }
+  async addWater(e: WaterEntry) {
+    if (!Number.isSafeInteger(e.ml) || e.ml <= 0 || e.ml > 3000 || !validLogDate(e.date) || !Number.isFinite(Date.parse(e.at))) throw new Error('Invalid water volume or timestamp');
+    const rows = this.read<WaterEntry[]>('water', []);
+    const existing = rows.find(x => x.id === e.id);
+    if (existing) {
+      if (existing.ml !== e.ml || existing.date !== e.date || existing.at !== e.at) throw new Error('Water operation ID conflict');
+      return;
+    }
+    this.write('water', [...rows, e]);
+  }
   async deleteWater(id: string) { this.write('water', this.read<WaterEntry[]>('water', []).filter((x) => x.id !== id)); }
 
   async listWeights() { return this.read<WeightEntry[]>('weights', []).sort((a, b) => a.date.localeCompare(b.date)); }

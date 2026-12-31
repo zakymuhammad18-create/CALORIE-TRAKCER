@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PROFILE } from '../lib/metabolic';
 import { LocalStore } from './local-store';
-import { alreadyMigrated, localData, markMigrated, migrateToCloud } from './migrate';
+import { localData, migrateToCloud } from './migrate';
+import { DEFAULT_PROFILE } from '../lib/metabolic';
 
 class Mem implements Storage {
   private m = new Map<string, string>();
@@ -13,25 +13,16 @@ class Mem implements Storage {
   setItem(k: string, v: string) { this.m.set(k, v); }
 }
 
-describe('pindah data lokal ke akun', () => {
-  it('menyalin profil, catatan makan, air, dan berat', async () => {
+describe('R1.1 legacy migration hold', () => {
+  it('never enumerates or copies unauthenticated aliases; existing data stays', async () => {
     const ls = new Mem();
-    ls.setItem('takaran/local-id/zaky', 'local-1');
-    const local = new LocalStore('local-1', ls);
-    await local.saveProfile({ ...DEFAULT_PROFILE, name: 'Zaky', customKcal: 1800 });
-    await local.saveLog({ id: 'abc-not-uuid', date: '2026-11-29', slot: 'siang', foodId: 'x', name: 'Nasi goreng', merchant: null, amount: 1, basis: 'porsi', portionLabel: '1 porsi', extras: {}, kcal: 650, p: 20, c: 80, f: 25, conf: 'B', isDrink: false, createdAt: '2026-11-29T05:00:00Z' } as never);
-    await local.addWater({ id: 'w1', date: '2026-11-29', ml: 500, at: '2026-11-29T05:00:00Z' });
-    await local.addWeight({ id: 'k1', date: '2026-11-29', kg: 70 });
-    const data = await localData(ls);
-    expect(data).toHaveLength(1);
-    const cloud = new LocalStore('cloud', ls);
-    const r = await migrateToCloud(cloud, data);
-    expect(r).toEqual({ logs: 1, water: 1, weights: 1 });
-    expect((await cloud.getProfile())?.customKcal).toBe(1800);
-    const logs = await cloud.listLogs('2026-11-29', '2026-11-29');
-    expect(logs[0]?.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(alreadyMigrated('u1', ls)).toBe(false);
-    markMigrated('u1', ls);
-    expect(alreadyMigrated('u1', ls)).toBe(true);
+    ls.setItem('takaran/local-id/fixture-a', 'local-a');
+    const source = new LocalStore('local-a', ls);
+    const other = new LocalStore('local-b', ls);
+    await source.saveProfile({ ...DEFAULT_PROFILE, name: 'fixture-a' });
+    expect(await localData(ls)).toEqual([]);
+    await expect(migrateToCloud(other, [{ id: 'local-a', profile: await source.getProfile(), logs: [], water: [], weights: [], custom: [], favorites: [] }])).rejects.toThrow();
+    expect(await other.getProfile()).toBeNull();
+    expect((await source.getProfile())?.name).toBe('fixture-a');
   });
 });

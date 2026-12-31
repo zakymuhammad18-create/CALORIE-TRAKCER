@@ -14,6 +14,8 @@
  * Kunci API hanya di server: env GEMINI_API_KEY (opsional GEMINI_MODEL). Jika Supabase
  * dikonfigurasi, wajib login. Logika ada di netlify/lib/food-search-handler.mjs.
  */
+import { PROVIDER_HOLD } from '../lib/provider-hold.mjs';
+import { json } from '../lib/http.mjs';
 import { handleFoodSearch } from '../lib/food-search-handler.mjs';
 
-export default async (req) => handleFoodSearch(req, process.env);
+export default async (req) => PROVIDER_HOLD ? json(503, { error: "Pencarian AI ditahan sampai verifikasi kuota dan privasi." }) : handleFoodSearch(req, process.env);

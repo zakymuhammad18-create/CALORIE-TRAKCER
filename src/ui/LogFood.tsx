@@ -1,30 +1,30 @@
+import {GlobalFoods} from './GlobalFoods';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { searchCommunity } from '../data/community';
 import { type LogEntry, MEAL_SLOTS, type MealSlot, slotForHour } from '../data/types';
 import { todayStr, uid } from '../lib/date';
 import {
-  addN, type Basis, EXTRAS, extraNutrients, type Food, fmt, normalize, nutrientsFor, completeNutrientsFor, readLabelNumber, portionOptions, searchDetailed,
+  addN, addMeasured, roundMeasured, type Basis, EXTRAS, extraNutrients, type Food, fmt, normalize, nutrientsFor, readLabelNumber, validOptionalNutrient, portionOptions, searchDetailed,
   type SearchResult, VENUE_LABEL, ZERO,
 } from '../lib/foods';
 import { lookupBarcodeDetailed, searchOffDetailed } from '../lib/off';
 import {
-  AUTO_DELAY_MS, autoPlan, correctedQuery, isAbortError, isLoginError, manualPlan, mergeOnline, ONLINE_SOURCES,
-  type OnlinePlan, type OnlineSourceId, onlineSourceTag, rememberOnlineFood, type SourceTag, WEB_DELAY_MS,
+  correctedQuery, isAbortError, manualPlan, mergeOnline, ONLINE_SOURCES,
+  type OnlinePlan, type OnlineSourceId, onlineSourceTag, rememberOnlineFood, type SourceTag,
 } from '../lib/online';
 import {
-  componentNutrients, defaultGrams, gramsFromExtras, gramsToExtras, matchPlate, plateAutoOn, PLATE_ADDONS, PLATE_KEY,
+  componentNutrients, findComponent, defaultGrams, gramsFromExtras, gramsToExtras, matchPlate, PLATE_ADDONS, PLATE_KEY,
   type PlateComponent, type PlateTemplate, plateLabel, plateTotal,
 } from '../lib/plates';
-import { searchWeb, type WebSource } from '../lib/websearch';
+import type { WebSource } from '../lib/websearch';
 import type { AiItem } from '../lib/ai';
 import { AiPanel } from './AiLog';
 import type { AppApi } from './App';
 import { ConfBadge, Sheet } from './components';
 
 export type LogApi = Pick<AppApi, 'index' | 'foods' | 'date' | 'logs' | 'favorites' | 'recentIds' |
-  'saveLog' | 'saveCustomFood' | 'toggleFavorite' | 'notify' | 'slotHint' | 'canShare'> & { plan?: AppApi['plan'] };
+  'saveLog' | 'editLogMetadata' | 'saveCustomFood' | 'toggleFavorite' | 'notify' | 'slotHint' | 'canShare'> & { plan?: AppApi['plan'] };
 
-type View = 'cari' | 'ai' | 'terakhir' | 'favorit' | 'buat';
+type View = 'global' | 'cari' | 'ai' | 'terakhir' | 'favorit' | 'buat';
 
 const NO_RESULT: SearchResult = { items: [], exact: 0, corrected: 0, partial: 0, corrections: [] };
 
@@ -35,7 +35,7 @@ export function LogFood({ api }: { api: LogApi }) {
   const [picked, setPicked] = useState<Food | null>(null);
   const [scan, setScan] = useState(false);
   const [aiSeed, setAiSeed] = useState({ n: 0, text: '', auto: false });
-  const askAi = (text: string) => { setAiSeed((x) => ({ n: x.n + 1, text, auto: true })); setView('ai'); };
+  const askAi = (text: string) => { setAiSeed((x) => ({ n: x.n + 1, text, auto: false })); setView('ai'); };
   const inputRef = useRef<HTMLInputElement>(null);
   const qKey = normalize(q);
   const online = useOnlineSearch(q, api.canShare);
@@ -50,26 +50,7 @@ export function LogFood({ api }: { api: LogApi }) {
   const recent = api.recentIds.map((id) => byId.get(id)).filter((f): f is Food => !!f);
   const favs = [...api.favorites].map((id) => byId.get(id)).filter((f): f is Food => !!f);
 
-  // Cari online otomatis bila hasil lokal persis sedikit: komunitas + Open Food Facts dulu (±0,9 dtk),
-  // web menyusul (±1,2 dtk, q >= 4 huruf, dan koreksi ejaan belum memberi cukup hasil) supaya kuota
-  // Gemini tidak habis untuk ketikan setengah jadi. Tombol "Cari online" / "Cari" per sumber selalu ada.
-  const { run } = online;
-  useEffect(() => {
-    if (!api.canShare) return;
-    const plan = autoPlan({ view, q, exact: found.exact, corrected: found.corrected, canShare: api.canShare });
-    const timers: number[] = [];
-    if (plan.community || plan.off) {
-      timers.push(window.setTimeout(() => {
-        if (plan.community) run('community');
-        if (plan.off) run('off');
-      }, AUTO_DELAY_MS));
-    }
-    if (plan.web && import.meta.env.VITE_AI_AUTO_WEB_SEARCH === 'true') timers.push(window.setTimeout(() => run('web'), WEB_DELAY_MS));
-    return () => timers.forEach((t) => window.clearTimeout(t));
-    // q dibaca lewat qKey: spasi di akhir tidak memicu ulang
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [qKey, view, found.exact, found.corrected, api.canShare, run]);
-
+  // Privacy: never send partially typed search strings to an external provider.
   const isSearch = view === 'cari';
   const typed = q.trim();
   const main = found.items.slice(0, found.exact + found.corrected);
@@ -82,25 +63,25 @@ export function LogFood({ api }: { api: LogApi }) {
       <header className="page-head">
         <h1>Catat makanan & minuman</h1>
         {api.slotHint && <p className="goalchip">Untuk {MEAL_SLOTS.find((s) => s.id === api.slotHint)?.label.toLowerCase()}</p>}
-        <p className="muted">Cari dari 46.000+ makanan kaki lima, warteg, restoran, merchant mall, dan produk kemasan.</p>
+        <p className="muted">Cari makanan dari katalog yang tersedia, atau masukkan informasi label sendiri.</p>
       </header>
 
       <div className="search-bar">
         <span>🔍</span>
         <input ref={inputRef} value={q} onChange={(e) => { setQ(e.target.value); setLabel(null); setView('cari'); }} placeholder="mis. nasi goreng, ayam geprek, kopi susu gula aren, mekdi…" aria-label="Cari makanan atau minuman" />
         {q && <button className="icon-btn" onClick={() => setQ('')} aria-label="Hapus">✕</button>}
-        {api.canShare && <button className="icon-btn" onClick={() => setView('ai')} title="Foto / teks AI" aria-label="Foto atau teks AI">📷</button>}
+        {api.canShare && <button className="icon-btn" onClick={() => setView('ai')} title="Draft lokal" aria-label="Buka foto dan isi piring">📷</button>}
         {api.canShare && <button className="icon-btn" onClick={() => setScan(true)} title="Scan barcode" aria-label="Scan barcode">▥</button>}
       </div>
 
       <div className="tabs">
-        {([['cari', 'Hasil cari'], ['ai', '✨ Foto / teks AI'], ['terakhir', 'Terakhir'], ['favorit', 'Favorit'], ['buat', '+ Buat sendiri']] as [View, string][]).filter(([k]) => k !== 'ai' || api.canShare).map(([k, l]) => (
+        {([['cari', 'Hasil cari'], ['ai', 'Foto & isi piring'], ['global','Produk AS'], ['terakhir', 'Terakhir'], ['favorit', 'Favorit'], ['buat', '+ Buat sendiri']] as [View, string][]).map(([k, l]) => (
           <button key={k} className={view === k ? 'on' : ''} onClick={() => { if (k !== 'buat') setLabel(null); setView(k); }}>{l}</button>
         ))}
       </div>
 
-      {view === 'ai' && api.canShare ? (
-        <AiPanel key={aiSeed.n} onLabel={it => { setLabel(it); setView('buat'); setAiSeed({ n: aiSeed.n + 1, text: '', auto: false }); }} api={api} onPick={setPicked} initialText={aiSeed.text} autoRun={aiSeed.auto} />
+      {view === 'global' ? <GlobalFoods pick={setPicked}/> : view === 'ai' ? (
+        <AiPanel key={aiSeed.n} api={api} initialText={aiSeed.text} onLabelManual={() => setView('buat')} />
       ) : view === 'buat' ? (
         <CustomFoodForm label={label} initialName={q} onSave={async (f) => { await api.saveCustomFood(f); setLabel(null); setPicked(f); setView('cari'); }} />
       ) : isSearch ? (
@@ -112,7 +93,7 @@ export function LogFood({ api }: { api: LogApi }) {
             </p>
           )}
           {typed.length >= 2 && found.items.length === 0 && (
-            <p className="muted small">Belum ketemu “{typed}” di database. {!api.canShare ? 'Pilih + Buat sendiri untuk memasukkan angka pada label.' : typed.length >= 3 ? 'Kami cari online di bawah.' : 'Coba ejaan lain atau cari online.'}</p>
+            <p className="muted small">Belum ketemu “{typed}” di database. {!api.canShare ? 'Pilih + Buat sendiri untuk memasukkan angka pada label.' : typed.length >= 3 ? 'Pilih pencarian online bila bersedia mengirim kata pencarian.' : 'Coba ejaan lain atau cari online.'}</p>
           )}
           {main.length > 0 && (
             <ul className="food-list">
@@ -130,7 +111,7 @@ export function LogFood({ api }: { api: LogApi }) {
           {api.canShare && typed.length >= 2 && (
             <div className="online-box">
               <OnlineResults key={qKey} api={api} q={typed} local={found.items} online={online} onPick={setPicked} />
-              <button className="btn soft ai-ask" onClick={() => askAi(q)}>✨ Tidak ada yang pas? Hitung “{typed}” dengan AI</button>
+              <button className="btn soft ai-ask" onClick={() => askAi(q)}>Tidak ada yang pas? Periksa draft lokal untuk “{typed}”</button>
               <p className="muted small">Atau <button className="link" onClick={() => setView('buat')}>buat makanan sendiri</button> dari label kemasan atau info gerai.</p>
             </div>
           )}
@@ -201,9 +182,9 @@ function useOnlineSearch(q: string, canShare: boolean): OnlineSearch {
     started.current[src] = key;
     const put = (v: SrcState) =>
       setStore((o) => ({ key, src: { ...(o.key === key ? o.src : ONLINE_IDLE), [src]: v } }));
+    if (src !== 'off') return; // provider/komunitas ditahan sampai release gate
     if (!canShare) {
       // Mode lokal: web butuh login (401), komunitas khusus akun → tidak dipanggil.
-      if (src === 'web') put({ s: 'login' });
       return;
     }
     ctrls.current[src]?.abort();
@@ -211,19 +192,12 @@ function useOnlineSearch(q: string, canShare: boolean): OnlineSearch {
     ctrls.current[src] = ctrl;
     put({ s: 'loading' });
     const query = raw.trim();
-    const job: Promise<SrcState> =
-      src === 'community'
-        ? searchCommunity(query, 30, ctrl.signal).then((items) => ({ s: 'done', items }))
-        : src === 'off'
-          ? searchOffDetailed(query, ctrl.signal).then((r) => ({ s: 'done', items: r.items, partial: r.failedSources.length > 0 }))
-          : searchWeb(query, ctrl.signal).then((r) => ({
-            s: 'done', items: r.items, grounded: r.grounded, html: r.searchEntryHtml ?? null, sources: r.sources ?? [], notFood: r.notFood,
-          }));
+    const job: Promise<SrcState> = searchOffDetailed(query, ctrl.signal)
+      .then((r) => ({ s: 'done', items: r.items, partial: r.failedSources.length > 0 }));
     job.then(
       (v) => { if (ctrls.current[src] === ctrl && !ctrl.signal.aborted) put(v); },
       (e: unknown) => {
         if (ctrls.current[src] !== ctrl || ctrl.signal.aborted || isAbortError(e)) return;
-        if (src === 'web' && isLoginError(e)) return put({ s: 'login' });
         put({ s: 'error', msg: e instanceof Error && e.message ? e.message : 'Pencarian gagal. Coba lagi.' });
       },
     );
@@ -250,20 +224,20 @@ function OnlineResults({ api, q, local, online, onPick }: {
     () => mergeOnline(local, { community: doneItems(state.community), off: doneItems(state.off), web: doneItems(state.web) }),
     [local, state],
   );
-  const sources = ONLINE_SOURCES.filter((s) => s !== 'community' || api.canShare);
+  const sources: OnlineSourceId[] = ['off'];
   const started = ONLINE_SOURCES.some((s) => state[s].s !== 'idle');
   const busy = ONLINE_SOURCES.some((s) => state[s].s === 'loading');
   const runPlan = (plan: OnlinePlan) => {
     for (const s of ONLINE_SOURCES) if (plan[s]) run(s, true);
   };
-  const manual = manualPlan(q, api.canShare);
+  const manual = { ...manualPlan(q, api.canShare), community: false, web: false };
   const canManual = ONLINE_SOURCES.some((s) => manual[s]);
 
   if (!started) {
     return (
       <button className="btn soft online-go" disabled={!canManual} onClick={() => runPlan(manual)}>
         🌐 Cari “{q}” online
-        <small>{api.canShare ? 'komunitas, produk kemasan, menu restoran' : 'produk kemasan (Open Food Facts)'}</small>
+        <small>{'Kirim kata pencarian ke Open Food Facts; jangan sertakan informasi pribadi.'}</small>
       </button>
     );
   }
@@ -409,34 +383,42 @@ function FoodForm({ api, food, entry, onDone }: { api: LogApi; food: Food; entry
   );
   const [slot, setSlot] = useState<MealSlot>(entry?.slot ?? api.slotHint ?? slotForHour(new Date().getHours()));
   // "Isi piringmu": menu campur diurai per komponen. Catatan lama tanpa isi piring tetap memakai angka database.
-  const tpl = useMemo(() => matchPlate(food), [food]);
+  const tpl = useMemo(() => food.labelVerified ? null : matchPlate(food), [food]);
   const savedGrams = entry ? gramsFromExtras(entry.extras) : null;
-  const [plateOn, setPlateOn] = useState<boolean>(!!tpl && (entry ? !!savedGrams : food.conf !== 'AI' && food.conf !== 'U' && plateAutoOn(food)));
+  const [plateOn, setPlateOn] = useState<boolean>(!!tpl && (entry ? !!savedGrams : false));
   const [grams, setGrams] = useState<Record<string, number>>(() => savedGrams ?? (tpl ? defaultGrams(tpl) : {}));
   const [date, setDate] = useState(entry?.date ?? api.date);
   const [manual, setManual] = useState({ kcal: '', p: '', c: '', f: '' });
   const [showExtras, setShowExtras] = useState(Object.keys(entry?.extras ?? {}).length > 0);
   const [busy, setBusy] = useState(false);
+  const logId = useRef(entry?.id ?? uid());
+  const created = useRef(new Date().toISOString());
+  const savingRef = useRef(false);
 
   const usePlate = !!tpl && plateOn;
   const [saveError, setSaveError] = useState('');
-  const needsManual = !usePlate && !completeNutrientsFor(food, 1);
+  const needsManual = !usePlate && !nutrientsFor(food, 1);
   const opt = opts.find((o) => o.id === optId);
   const amount = optId === 'custom' ? Number(custom.replace(',', '.')) : (opt?.amount ?? 0) * count;
   const effFood: Food = needsManual
     ? { ...food, b: 'porsi', kcal: readLabelNumber(manual.kcal), p: readLabelNumber(manual.p), c: readLabelNumber(manual.c), f: readLabelNumber(manual.f) }
     : food;
   const effAmount = needsManual ? count : amount;
-  const main = usePlate ? plateTotal(tpl!, grams) : completeNutrientsFor(effFood, effAmount);
+  const validPlate = !usePlate || Object.entries(grams).every(([id,g]) => !!findComponent(tpl!,id) && Number.isFinite(g) && g >= 0);
+  const validManual = !needsManual || [manual.p,manual.c,manual.f].every(validOptionalNutrient);
+  const main = usePlate ? (validPlate ? plateTotal(tpl!, grams) : null) : validManual ? nutrientsFor(effFood, effAmount) : null;
+  const validExtras = Object.entries(extras).every(([id, qty]) => Number.isFinite(qty) && qty >= 0 && (qty === 0 || EXTRAS.some(x => x.id === id)));
   const extraTotal = Object.entries(extras).reduce((t, [id, qty]) => addN(t, extraNutrients(id, qty)), ZERO);
-  const sum = main ? addN(main, extraTotal) : null;
-  const total = sum && sum.kcal <= 20000 && Object.values(sum).every(v => Number.isFinite(v) && v >= 0) ? sum : null;
+  const sum = main ? addMeasured(main, extraTotal) : null;
+  const total = (usePlate || (Number.isFinite(effAmount) && effAmount > 0 && effAmount <= 10000)) && validExtras && sum && sum.kcal <= 20000 && Object.values(sum).every(v => v === null || (Number.isFinite(v) && v >= 0)) ? sum : null;
   const portionLabel = usePlate ? plateLabel(tpl!, grams) : needsManual
     ? `${count} porsi (diisi manual)`
     : optId === 'custom' ? `${fmt(amount)} ${food.b === 'porsi' ? 'porsi' : food.b}` : `${count > 1 ? `${count} × ` : ''}${opt?.label ?? ''}`;
 
+  const cloudIncomplete = api.canShare && total && [total.p,total.c,total.f].includes(null);
   async function save() {
-    if (!total || busy || !date || date > todayStr()) return;
+    if (cloudIncomplete || !total || busy || savingRef.current || !date || date > todayStr()) return;
+    savingRef.current = true;
     setSaveError('');
     setBusy(true);
     try {
@@ -446,7 +428,7 @@ function FoodForm({ api, food, entry, onDone }: { api: LogApi; food: Food; entry
         saveCustomFood: api.saveCustomFood,
       });
       const e: LogEntry = {
-        id: entry?.id ?? uid(),
+        id: logId.current,
         date,
         slot,
         foodId: food.id,
@@ -456,24 +438,39 @@ function FoodForm({ api, food, entry, onDone }: { api: LogApi; food: Food; entry
         basis: usePlate ? 'porsi' : effFood.b,
         portionLabel,
         extras: { ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v > 0)), ...(usePlate ? gramsToExtras(grams) : {}) },
-        kcal: Math.round(total.kcal * 10) / 10,
-        p: Math.round(total.p * 10) / 10,
-        c: Math.round(total.c * 10) / 10,
-        f: Math.round(total.f * 10) / 10,
+        ...roundMeasured(total),
         conf: usePlate ? 'B' : needsManual ? 'U' : food.conf,
         isDrink: food.d === 1,
-        createdAt: entry?.createdAt ?? new Date().toISOString(),
+        createdAt: entry?.createdAt ?? created.current,
       };
       await api.saveLog(e);
       api.notify(`${food.n} · ${Math.round(e.kcal)} kkal tercatat di ${MEAL_SLOTS.find((s) => s.id === slot)?.label}`);
       onDone();
     } catch {
-      setSaveError('Penyimpanan belum terkonfirmasi. Periksa catatan, koneksi atau ruang perangkat sebelum mencoba lagi.');
+      setSaveError('Penyimpanan belum terkonfirmasi. Periksa catatan dan koneksi. Data makro yang belum lengkap memerlukan dukungan penyimpanan; jangan isi nol jika tidak diketahui.');
     } finally {
+      savingRef.current = false;
       setBusy(false);
     }
   }
 
+  if (entry) return (
+    <div className="food-form">
+      <h4>{entry.name}</h4>
+      <p className="muted small">Nilai gizi historis dipertahankan. Ubah tanggal dan waktu makan di sini; untuk koreksi komposisi, buat catatan pengganti secara eksplisit.</p>
+      <p>{fmt(entry.kcal)} kkal · P {fmt(entry.p)} · K {fmt(entry.c)} · L {fmt(entry.f)} g</p>
+      <label>Tanggal<input type="date" value={date} max={todayStr()} onChange={e => setDate(e.target.value)} /></label>
+      <label>Waktu makan<select value={slot} onChange={e => setSlot(e.target.value as MealSlot)}>{MEAL_SLOTS.map(s => <option value={s.id} key={s.id}>{s.label}</option>)}</select></label>
+      {saveError && <p role="alert" className="err">{saveError}</p>}
+      <button className="btn primary block" disabled={busy || !date || date > todayStr()} onClick={async () => {
+        if (savingRef.current) return;
+        savingRef.current = true; setBusy(true); setSaveError('');
+        try { await api.editLogMetadata(entry, date, slot); onDone(); }
+        catch { setSaveError('Perubahan belum terkonfirmasi.'); }
+        finally { savingRef.current = false; setBusy(false); }
+      }}>Simpan perubahan</button>
+    </div>
+  );
   return (
     <div className="food-form">
       <div className="ff-head">
@@ -496,7 +493,7 @@ function FoodForm({ api, food, entry, onDone }: { api: LogApi; food: Food; entry
           onOff={() => setPlateOn(false)} />
       ) : needsManual ? (
         <div className="manual">
-          <p className="warn small">Data belum lengkap. Isi keempat angka per porsi sesuai label atau info gerai. Masukkan 0 hanya jika tercantum.</p>
+          <p className="warn small">Energi belum tersedia. Isi energi per porsi dari sumber yang diketahui; makro boleh kosong. Masukkan 0 hanya jika tercantum.</p>
           <div className="grid4">
             {(['kcal', 'p', 'c', 'f'] as const).map((k) => (
               <label key={k}>{k === 'kcal' ? 'Kalori' : k === 'p' ? 'Protein g' : k === 'c' ? 'Karbo g' : 'Lemak g'}
@@ -504,6 +501,7 @@ function FoodForm({ api, food, entry, onDone }: { api: LogApi; food: Food; entry
               </label>
             ))}
           </div>
+          {!validManual && <p className="err">Isi makro dengan angka valid atau biarkan kosong jika tidak diketahui.</p>}
           <Stepper label="Jumlah porsi" value={count} step={0.5} min={0.5} onChange={setCount} />
         </div>
       ) : (
@@ -521,7 +519,8 @@ function FoodForm({ api, food, entry, onDone }: { api: LogApi; food: Food; entry
         </>
       )}
 
-      <button className="link" onClick={() => setShowExtras(!showExtras)}>{showExtras ? '− Sembunyikan tambahan' : '+ Tambahan (minyak, gula, kecap, nasi…)'}</button>
+      <button className="link" onClick={() => setShowExtras(!showExtras)}>{showExtras ? '− Sembunyikan tambahan' : '+ Makanan tambahan yang benar-benar dikonsumsi'}</button>
+      {food.labelVerified && showExtras && <p className="muted tiny">Angka label tidak berubah; tambahan ini terpisah dari produk berlabel.</p>}
       {showExtras && (
         <div className="extras">
           {EXTRAS.map((x) => (
@@ -551,10 +550,11 @@ function FoodForm({ api, food, entry, onDone }: { api: LogApi; food: Food; entry
           </>
         ) : <p className="muted">Isi jumlah yang valid.</p>}
       </div>
-      {total && api.plan && date === api.date && <p className="muted tiny">Sisa setelah ini: {Math.round(api.plan.targetKcal - api.logs.filter((l) => l.id !== entry?.id).reduce((s, l) => s + l.kcal, 0) - total.kcal).toLocaleString('id-ID')} kkal pada tanggal ini</p>}
+      {total && [total.p,total.c,total.f].some(v => v === null) && <p className="muted tiny">— berarti belum diketahui, bukan nol.</p>}
 
       {saveError && <p className="err" role="alert">{saveError}</p>}
-      <button className="btn primary block" disabled={!total || busy || !date || date > todayStr()} onClick={save}>{busy ? 'Menyimpan…' : entry ? 'Simpan perubahan' : 'Tambah ke catatan'}</button>
+      {cloudIncomplete&&<p className="warn">Makro belum lengkap untuk jurnal cloud. Periksa label atau gunakan jurnal perangkat. Jangan mengganti angka yang tidak diketahui dengan nol.</p>}
+      <button className="btn primary block" disabled={!!cloudIncomplete || !total || busy || !date || date > todayStr()} onClick={save}>{busy ? 'Menyimpan…' : entry ? 'Simpan perubahan' : 'Tambah ke catatan'}</button>
     </div>
   );
 }
@@ -578,13 +578,14 @@ function CustomFoodForm({ initialName, label, onSave }: { initialName: string; l
     p: String(label.p), c: String(label.c), f: String(label.f),
   } : { n: initialName, m: '', b: 'porsi' as Basis, sg: '', kcal: '', p: '', c: '', f: '' });
   const [saving, setSaving] = useState(false);
+  const [exactLabel, setExactLabel] = useState(!!label);
+  const foodId = useRef(`u-${uid()}`);
   const [error, setError] = useState('');
   const size = v.b === 'porsi' ? 1 : readLabelNumber(v.sg);
   const per = v.b === 'porsi' ? 1 : size && size > 0 ? 100 / size : 0;
-  const ok = v.n.trim() && per > 0 && [v.kcal, v.p, v.c, v.f].every(x => {
-    const n = readLabelNumber(x);
-    return n !== null && Number.isFinite(n * per);
-  });
+  const scaled = (x: string) => { const n = readLabelNumber(x); return n === null ? null : n * per; };
+  const ok = v.n.trim() && Number.isFinite(per) && per > 0 && scaled(v.kcal) !== null && Number.isFinite(scaled(v.kcal) ?? NaN) &&
+    [v.p,v.c,v.f].every(x => validOptionalNutrient(x) && (!x.trim() || Number.isFinite(scaled(x) ?? NaN)));
   return (
     <form className="card" onSubmit={async (e) => {
       e.preventDefault();
@@ -593,8 +594,9 @@ function CustomFoodForm({ initialName, label, onSave }: { initialName: string; l
       setError('');
       try {
         await onSave({
-          id: `u-${uid()}`, n: v.n.trim(), m: v.m.trim() || null, cat: label ? 'Label diperiksa pengguna' : 'Buatan sendiri', b: v.b,
-          kcal: readLabelNumber(v.kcal)! * per, p: readLabelNumber(v.p)! * per, c: readLabelNumber(v.c)! * per, f: readLabelNumber(v.f)! * per,
+          id: foodId.current, n: v.n.trim(), m: v.m.trim() || null, cat: exactLabel ? 'Label diperiksa pengguna' : 'Buatan sendiri', b: v.b,
+          kcal: scaled(v.kcal), p: scaled(v.p), c: scaled(v.c), f: scaled(v.f),
+          ...(exactLabel ? { labelVerified: true as const } : {}),
           conf: 'U', v: 'umum', s: ['utama', 'snack'], d: v.b === 'ml' ? 1 : 0, a: [], rec: 0,
           sg: v.b === 'porsi' ? undefined : size!, sl: v.b === 'porsi' ? '1 porsi' : `1 sajian (${v.sg} ${v.b})`, custom: 1,
         });
@@ -606,7 +608,8 @@ function CustomFoodForm({ initialName, label, onSave }: { initialName: string; l
     }}>
       <h3>{label ? 'Periksa hasil baca label' : 'Buat makanan sendiri'}</h3>
       {label && <p className="warn small">AI bisa salah membaca. Cocokkan setiap angka dan satuan dengan kemasan, lalu atur jumlah yang dimakan di langkah berikutnya.</p>}
-      <p className="muted small">Isi data per sajian dari label atau info gerai. Gunakan 0 hanya jika tertulis. Tanpa tambahan kalori dan tidak dibagikan ke komunitas.</p>
+      <p className="muted small">Isi data per sajian dari label atau info gerai. Makro yang belum diketahui boleh kosong. Gunakan 0 hanya jika tertulis. Tanpa tambahan kalori dan tidak dibagikan ke komunitas.</p>
+      <label className="check"><input type="checkbox" checked={exactLabel} onChange={e => setExactLabel(e.target.checked)} /> Angka sesuai label gizi yang terbaca, pada basis sajian yang sama.</label>
       <div className="grid2">
         <label className="span2">Nama<input required value={v.n} onChange={(e) => setV({ ...v, n: e.target.value })} /></label>
         <label className="span2">Merek / gerai (opsional)<input value={v.m} onChange={(e) => setV({ ...v, m: e.target.value })} /></label>
@@ -619,9 +622,9 @@ function CustomFoodForm({ initialName, label, onSave }: { initialName: string; l
       </div>
       <div className="grid4">
         <label>Kalori<input type="number" min="0" step="any" inputMode="decimal" required value={v.kcal} onChange={(e) => setV({ ...v, kcal: e.target.value })} /></label>
-        <label>Protein g<input required type="number" min="0" step="any" inputMode="decimal" value={v.p} onChange={(e) => setV({ ...v, p: e.target.value })} /></label>
-        <label>Karbo g<input required type="number" min="0" step="any" inputMode="decimal" value={v.c} onChange={(e) => setV({ ...v, c: e.target.value })} /></label>
-        <label>Lemak g<input required type="number" min="0" step="any" inputMode="decimal" value={v.f} onChange={(e) => setV({ ...v, f: e.target.value })} /></label>
+        <label>Protein g<input type="number" min="0" step="any" inputMode="decimal" value={v.p} onChange={(e) => setV({ ...v, p: e.target.value })} /></label>
+        <label>Karbo g<input type="number" min="0" step="any" inputMode="decimal" value={v.c} onChange={(e) => setV({ ...v, c: e.target.value })} /></label>
+        <label>Lemak g<input type="number" min="0" step="any" inputMode="decimal" value={v.f} onChange={(e) => setV({ ...v, f: e.target.value })} /></label>
       </div>
       {error && <p role="alert" className="err">{error}</p>}
       <button className="btn primary" disabled={!ok || saving}>{saving ? 'Menyimpan…' : 'Simpan & atur porsi'}</button>
@@ -633,43 +636,62 @@ function BarcodeSheet({ open, onClose, onFound }: { open: boolean; onClose: () =
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const cameraRef = useRef<MediaStream | null>(null);
+  const cameraCancelled = useRef(false);
+  const requestRef = useRef<AbortController | null>(null);
+  const stopCamera = () => {
+    cameraCancelled.current = true;
+    cameraRef.current?.getTracks().forEach(t => t.stop());
+    cameraRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+  };
   const supported = typeof window !== 'undefined' && 'BarcodeDetector' in window;
 
   async function find(c: string) {
+    stopCamera();
+    requestRef.current?.abort();
+    const ctrl = new AbortController();
+    requestRef.current = ctrl;
     setMsg('Mencari…');
     try {
-      const r = await lookupBarcodeDetailed(c);
+      const r = await lookupBarcodeDetailed(c, ctrl.signal);
+      if (ctrl.signal.aborted || requestRef.current !== ctrl) return;
       if (r.food) return onFound(r.food);
       setMsg(r.status === 'invalid' ? 'Nomor barcode minimal 8 angka.'
         : r.status === 'incomplete' ? 'Produknya ketemu, tapi data gizinya belum lengkap. Coba “Buat sendiri” dari label kemasan.'
         : 'Produk tidak ditemukan. Coba “Buat sendiri” dari label kemasan.');
     } catch (e) {
-      setMsg(e instanceof Error && e.message ? e.message : 'Gagal menghubungi Open Food Facts. Coba lagi.');
+      if (!ctrl.signal.aborted) setMsg(e instanceof Error && e.message ? e.message : 'Gagal menghubungi Open Food Facts. Coba lagi.');
     }
   }
 
   useEffect(() => {
-    if (!open || !supported) return;
+    if (!open) { requestRef.current?.abort(); return; }
+    if (!supported) return () => requestRef.current?.abort();
+    cameraCancelled.current = false;
     let stream: MediaStream | null = null;
     let stop = false;
     (async () => {
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-        if (stop || !videoRef.current) { stream.getTracks().forEach(t => t.stop()); return; }
+        if (stop || cameraCancelled.current || !videoRef.current) { stream.getTracks().forEach(t => t.stop()); return; }
+        cameraRef.current = stream;
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const det = new (window as any).BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-        while (!stop && videoRef.current) {
+        while (!stop && !cameraCancelled.current && cameraRef.current && videoRef.current) {
           const codes = await det.detect(videoRef.current).catch(() => []);
-          if (codes[0]?.rawValue) { stop = true; setCode(codes[0].rawValue); await find(codes[0].rawValue); break; }
+          if (stop || cameraCancelled.current || !cameraRef.current) break;
+          if (codes[0]?.rawValue) { stop = true; setCode(codes[0].rawValue); stopCamera(); setMsg('Barcode terbaca. Pilih Cari di Open Food Facts untuk mengirim kode.'); break; }
           await new Promise((r) => setTimeout(r, 300));
         }
       } catch {
-        setMsg('Kamera tidak bisa dibuka. Ketik nomor barcode di bawah.');
+        stopCamera();
+        if (!stop) setMsg('Kamera tidak bisa dibuka. Ketik nomor barcode di bawah.');
       }
     })();
-    return () => { stop = true; stream?.getTracks().forEach((t) => t.stop()); };
+    return () => { stop = true; stream?.getTracks().forEach((t) => t.stop()); stopCamera(); requestRef.current?.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -678,8 +700,9 @@ function BarcodeSheet({ open, onClose, onFound }: { open: boolean; onClose: () =
       {supported ? <video ref={videoRef} className="scanner" muted playsInline /> : <p className="muted small">Peramban ini belum mendukung scan kamera. Ketik nomor barcode (angka di bawah garis).</p>}
       <form className="row" onSubmit={(e) => { e.preventDefault(); void find(code); }}>
         <input inputMode="numeric" placeholder="mis. 8992388101010" value={code} onChange={(e) => setCode(e.target.value)} />
-        <button className="btn primary">Cari</button>
+        <button className="btn primary">Cari di Open Food Facts</button>
       </form>
+      <p className="muted tiny">Kode produk hanya dikirim saat kamu memilih Cari; gambar kamera tidak dikirim.</p>
       {msg && <p className="muted small">{msg}</p>}
     </Sheet>
   );

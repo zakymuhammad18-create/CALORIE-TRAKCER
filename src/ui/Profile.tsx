@@ -16,21 +16,21 @@ export function ProfilePage({ api }: { api: AppApi }) {
   return (
     <div className="page">
       <header className="page-head row-between">
-        <div><h1>Profil & target</h1><p className="muted">Ubah data atau mode, target langsung dihitung ulang.</p></div>
+        <div><h1>Profil & target</h1><p className="muted">Ubah data dan preferensi pencatatan.</p></div>
         <button className="btn primary" disabled={!dirty || !!validateProfile(p)} onClick={() => api.saveProfile(p)}>Simpan</button>
       </header>
       <div className="grid-profile">
         <div>
           <Card title="Data tubuh" icon="🧍"><BodyFields p={p} set={set} /></Card>
-          <Card title="Tujuan & intensitas" icon="🎯"><GoalFields p={p} set={set} /></Card>
-          <Card title="Target harian (bisa diedit)" icon="✏️"><TargetFields p={p} set={set} /></Card>
+          <Card title="Tujuan pribadi" icon="🎯"><GoalFields p={p} set={set} /></Card>
+          <Card title="Pengaturan target" icon="✏️"><TargetFields p={p} set={set} /></Card>
           <Card title="Keseharian" icon="💼"><LifestyleFields p={p} set={set} /></Card>
           <Card title="Preferensi" icon="⚙️"><PreferenceFields p={p} set={set} /></Card>
         </div>
         <div>
-          <Card title="Hasil perhitungan" icon="🧮" className="sticky"><PlanSummary p={p} /></Card>
+          <Card title="Mode pencatatan" icon="🧮" className="sticky"><PlanSummary p={p} /></Card>
           <Card title="Progres berat badan" icon="⚖️">
-            <form className="row" onSubmit={async (e) => { e.preventDefault(); const v = Number(kg.replace(',', '.')); if (v >= 30 && v <= 250) { await api.addWeight(v); setP((x) => ({ ...x, weightKg: v })); setKg(''); api.notify('Berat tercatat, target diperbarui'); } }}>
+            <form className="row" onSubmit={async (e) => { e.preventDefault(); const v = Number(kg.replace(',', '.')); if (v >= 30 && v <= 250) { await api.addWeight(v); setP((x) => ({ ...x, weightKg: v })); setKg(''); api.notify('Berat tercatat'); } }}>
               <input type="number" inputMode="decimal" step="0.1" placeholder="Berat hari ini (kg)" value={kg} onChange={(e) => setKg(e.target.value)} />
               <button className="btn primary">Catat</button>
             </form>
@@ -40,10 +40,10 @@ export function ProfilePage({ api }: { api: AppApi }) {
                 <p className="small">{first.kg} kg → {last.kg} kg ({last.kg - first.kg > 0 ? '+' : ''}{(last.kg - first.kg).toFixed(1)} kg sejak {new Date(first.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })})</p>
               </>
             )}
-            {w.length <= 1 && <p className="muted small">Catat berat tiap minggu untuk melihat tren. Target kalori ikut menyesuaikan berat terbaru.</p>}
+            {w.length <= 1 && <p className="muted small">Riwayat berat tersedia bila kamu memilih untuk mencatat.</p>}
           </Card>
           <Card title="Akun" icon="👤">
-            <p className="muted small">{api.session.mode === 'cloud' ? `Masuk sebagai ${api.session.email}. Data tersimpan aman di server, hanya bisa dilihat akunmu.` : 'Mode lokal: data hanya di perangkat & peramban ini.'}</p>
+            <p className="muted small">{api.session.mode === 'cloud' ? `Masuk sebagai ${api.session.email}. Data akun disimpan di server; kontrol akses sedang diverifikasi.` : 'Mode lokal: data hanya di perangkat & peramban ini.'}</p>
             <button className="btn ghost" onClick={api.signOut}>Keluar</button>
           </Card>
           <p className="muted tiny">Sumber data: katalog NOURISH (USDA FoodData Central CC0, Open Food Facts ODbL, informasi gizi resmi merchant, perhitungan resep), dan estimasi. Aplikasi ini bukan pengganti saran tenaga kesehatan.</p>

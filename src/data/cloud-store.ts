@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Food } from '../lib/foods';
+import { persistedNutrient, type Food } from '../lib/foods';
+import { checkedRowForReplay, entryToRow, sameLog, sameLogSnapshot, validLogDate, validLogMetadata, validateLogSnapshot } from './log-snapshot';
 import type { Profile } from '../lib/metabolic';
-import type { LogEntry, Store, WaterEntry, WeightEntry } from './types';
+import type { LogEntry, MealSlot, Store, WaterEntry, WeightEntry } from './types';
 
 function check<T>(r: { data: T; error: { message: string } | null }): T {
   if (r.error) throw new Error(r.error.message);
@@ -25,7 +26,10 @@ export class CloudStore implements Store {
     const rows = check(
       await this.db.from('food_logs').select('*').eq('user_id', this.userId).gte('log_date', from).lte('log_date', to).order('created_at'),
     ) as Record<string, unknown>[];
-    return rows.map((r) => ({
+    return rows.map((r) => {
+      const kcal = persistedNutrient(r.kcal);
+      if (kcal === null) throw new Error('Invalid energy snapshot; record preserved, repair required.');
+      return ({
       id: r.id as string,
       date: r.log_date as string,
       slot: r.slot as LogEntry['slot'],
@@ -36,38 +40,45 @@ export class CloudStore implements Store {
       basis: r.basis as LogEntry['basis'],
       portionLabel: (r.portion_label as string) ?? '',
       extras: (r.extras as Record<string, number>) ?? {},
-      kcal: Number(r.kcal),
-      p: Number(r.protein_g),
-      c: Number(r.carb_g),
-      f: Number(r.fat_g),
+      kcal,
+      p: persistedNutrient(r.protein_g),
+      c: persistedNutrient(r.carb_g),
+      f: persistedNutrient(r.fat_g),
       conf: (r.conf as LogEntry['conf']) ?? null,
       isDrink: Boolean(r.is_drink),
       createdAt: r.created_at as string,
-    }));
+    }); });
+  }
+  private async findDiary(id: string): Promise<LogEntry | null> {
+    const rows = check(await this.db.from('food_logs').select('*').eq('user_id', this.userId).eq('id', id).limit(1));
+    const row = rows?.[0];
+    // Never treat a foreign owner or malformed historical row as an exact replay.
+    return row?.user_id === this.userId ? checkedRowForReplay(row) : null;
   }
   async saveLog(e: LogEntry) {
-    check(
-      await this.db.from('food_logs').upsert({
-        id: e.id,
-        user_id: this.userId,
-        log_date: e.date,
-        slot: e.slot,
-        food_id: e.foodId,
-        name: e.name,
-        merchant: e.merchant,
-        amount: e.amount,
-        basis: e.basis,
-        portion_label: e.portionLabel,
-        extras: e.extras,
-        kcal: e.kcal,
-        protein_g: e.p,
-        carb_g: e.c,
-        fat_g: e.f,
-        conf: e.conf,
-        is_drink: e.isDrink,
-        created_at: e.createdAt,
-      }),
-    );
+    validateLogSnapshot(e);
+    const r = await this.db.from('food_logs').insert(entryToRow(e, this.userId));
+    if (!r.error) return;
+    if (r.error.code !== '23505') { check(r); return; }
+    const current = await this.findDiary(e.id);
+    if (current && sameLog(current, e)) return;
+    throw new Error('Diary operation ID conflict');
+  }
+  async editLogMetadata(original: LogEntry, date: string, slot: MealSlot) {
+    if (!validLogMetadata(date, slot)) throw new Error('Invalid diary metadata');
+    const current = await this.findDiary(original.id);
+    if (!current || !sameLogSnapshot(current, original)) throw new Error('Diary metadata edit conflict');
+    if (current.date === date && current.slot === slot) return;
+    if (!sameLog(current, original)) throw new Error('Diary metadata edit conflict');
+    // Compare old metadata in the UPDATE itself; never include nutrient columns.
+    const rows = check(await this.db.from('food_logs').update({ log_date: date, slot })
+      .eq('user_id', this.userId).eq('id', original.id).eq('log_date', original.date).eq('slot', original.slot)
+      .eq('created_at', original.createdAt).select('id'));
+    if (rows?.length === 1) return;
+    // Concurrent identical edit may already be committed; other changes are conflicts.
+    const latest = await this.findDiary(original.id);
+    if (latest && sameLog(latest, { ...original, date, slot })) return;
+    throw new Error('Diary metadata edit conflict');
   }
   async deleteLog(id: string) { check(await this.db.from('food_logs').delete().eq('user_id', this.userId).eq('id', id)); }
 
@@ -76,7 +87,16 @@ export class CloudStore implements Store {
     return rows.map((r) => ({ id: r.id as string, date: r.log_date as string, ml: Number(r.ml), at: r.at as string }));
   }
   async addWater(e: WaterEntry) {
-    check(await this.db.from('water_logs').insert({ id: e.id, user_id: this.userId, log_date: e.date, ml: e.ml, at: e.at }));
+    if (!Number.isSafeInteger(e.ml) || e.ml <= 0 || e.ml > 3000 || !validLogDate(e.date) || !Number.isFinite(Date.parse(e.at))) throw new Error('Invalid water volume or timestamp');
+    const r = await this.db.from('water_logs').insert({ id: e.id, user_id: this.userId, log_date: e.date, ml: e.ml, at: e.at });
+    if (!r.error) return;
+    if (r.error.code !== '23505') { check(r); return; }
+    // An identical operation retried after a successful or ambiguous commit
+    // is idempotent. Never overwrite a conflicting operation or another owner.
+    const rows = check(await this.db.from('water_logs').select('log_date,ml,at').eq('user_id', this.userId).eq('id', e.id).limit(1));
+    const existing = rows?.[0];
+    if (existing && existing.log_date === e.date && Number(existing.ml) === e.ml && Date.parse(existing.at) === Date.parse(e.at)) return;
+    throw new Error('Water operation ID conflict');
   }
   async deleteWater(id: string) { check(await this.db.from('water_logs').delete().eq('user_id', this.userId).eq('id', id)); }
 

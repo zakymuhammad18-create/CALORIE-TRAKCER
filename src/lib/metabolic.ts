@@ -1,16 +1,6 @@
-/**
- * Mesin target energi.
- *
- * BMR: Mifflin-St Jeor (1990). TDEE = BMR x faktor aktivitas.
- * Target dihitung dari LAJU perubahan berat per minggu (1 kg jaringan ±7.700 kkal),
- * bukan angka tetap, sehingga orang bertubuh besar dan kecil mendapat target yang
- * proporsional. Ini ESTIMASI populasi, bukan pengukuran.
- *
- * Beda dari NOURISH: mode Ekstrem untuk diet dan mode Agresif untuk bulking boleh
- * dipilih (NOURISH mengunci defisit 750 kkal). Sebagai gantinya, target ekstrem
- * selalu disertai peringatan dan tidak pernah turun di bawah lantai mutlak.
+/** R1.1: neutral tracking until clinical review. Existing profile preferences remain data, not advice.
+ * BMR and TDEE are pure formula helpers; never surface a prescription through computePlan.
  */
-
 export type Sex = 'pria' | 'wanita';
 export type Activity = 'sedentari' | 'ringan' | 'sedang' | 'berat' | 'sangat_berat';
 export type GoalType = 'diet' | 'jaga' | 'bulking';
@@ -60,19 +50,9 @@ export interface FastingSettings {
   history: FastingSession[];
 }
 
-export const FASTING_PRESETS: { id: string; label: string; fastHours: number; eatMinutes: number; hint: string }[] = [
-  { id: '12:12', label: '12:12', fastHours: 12, eatMinutes: 720, hint: 'Pemula, puasa semalam' },
-  { id: '14:10', label: '14:10', fastHours: 14, eatMinutes: 600, hint: 'Ringan' },
-  { id: '16:8', label: '16:8', fastHours: 16, eatMinutes: 480, hint: 'Paling populer' },
-  { id: '18:6', label: '18:6', fastHours: 18, eatMinutes: 360, hint: 'Menengah' },
-  { id: '20:4', label: '20:4 (Warrior)', fastHours: 20, eatMinutes: 240, hint: 'Lanjutan' },
-  { id: 'omad', label: 'OMAD 23:1', fastHours: 23, eatMinutes: 60, hint: 'Sekali makan sehari' },
-  { id: '36', label: '36 jam', fastHours: 36, eatMinutes: 45, hint: 'Puasa panjang' },
-  { id: '48', label: '48 jam', fastHours: 48, eatMinutes: 45, hint: 'Puasa panjang' },
-  { id: '72', label: '72 jam', fastHours: 72, eatMinutes: 60, hint: 'Hanya dengan pengawasan' },
-];
-
-export const DEFAULT_FASTING: FastingSettings = { enabled: false, fastHours: 16, eatMinutes: 480, eatStart: '12:00', current: null, history: [] };
+/** Legacy settings remain readable, but no new fasting patterns are offered. */
+export const FASTING_PRESETS: { id: string; label: string; fastHours: number; eatMinutes: number; hint: string }[] = [];
+export const DEFAULT_FASTING: FastingSettings = { enabled: false, fastHours: 0, eatMinutes: 0, eatStart: '00:00', current: null, history: [] };
 
 export const ACTIVITY: Record<Activity, { factor: number; label: string; hint: string }> = {
   sedentari: { factor: 1.2, label: 'Sangat jarang bergerak', hint: 'Kerja duduk seharian, hampir tidak olahraga.' },
@@ -91,22 +71,7 @@ export const PERSONA: Record<Persona, { label: string; hint: string; activity: A
   lainnya: { label: 'Lainnya', hint: 'Campuran semua pilihan.', activity: 'ringan' },
 };
 
-export const DIET_LEVELS: Record<DietLevel, { label: string; kgPerWeek: number; note: string }> = {
-  ringan: { label: 'Ringan', kgPerWeek: 0.25, note: 'Paling mudah dijaga, otot terjaga.' },
-  sedang: { label: 'Sedang', kgPerWeek: 0.5, note: 'Pilihan umum yang seimbang.' },
-  agresif: { label: 'Agresif', kgPerWeek: 0.75, note: 'Butuh disiplin & protein tinggi.' },
-  ekstrem: { label: 'Ekstrem', kgPerWeek: 1.0, note: 'Jangka pendek saja (≤ 4–6 minggu). Risiko kehilangan otot, lelah, dan kekurangan gizi.' },
-};
-
-export const BULK_LEVELS: Record<BulkLevel, { label: string; kgPerWeek: number; note: string }> = {
-  lean: { label: 'Lean bulk', kgPerWeek: 0.25, note: 'Naik pelan, lemak minimal.' },
-  standar: { label: 'Standar', kgPerWeek: 0.4, note: 'Seimbang untuk kebanyakan orang.' },
-  agresif: { label: 'Agresif / dirty bulk', kgPerWeek: 0.75, note: 'Naik cepat, lemak ikut bertambah.' },
-};
-
-export const KCAL_PER_KG = 7700;
-/** Lantai mutlak: target tidak pernah lebih rendah dari ini, apa pun modenya. */
-export const ABSOLUTE_FLOOR: Record<Sex, number> = { pria: 1500, wanita: 1200 };
+// Legacy goal and intensity enums are retained for data compatibility; no intensity is prescribed.
 export const MIN_AGE = 13;
 export const ADULT_AGE = 18;
 
@@ -141,6 +106,9 @@ export function bmiCategory(v: number): string {
 }
 
 export interface Plan {
+  /** Always true until a reviewed clinical policy is approved and implemented. */
+  trackingOnly: boolean;
+
   bmr: number;
   tdee: number;
   targetKcal: number;
@@ -160,92 +128,19 @@ export interface Plan {
   warnings: string[];
 }
 
-const round = (x: number, step = 1) => Math.round(x / step) * step;
-
-/** Kecepatan yang diminta setelah aturan usia diterapkan. */
-function effectiveRate(p: Profile): { kgPerWeek: number; warnings: string[] } {
-  const warnings: string[] = [];
-  if (p.goal === 'jaga') return { kgPerWeek: 0, warnings };
-  if (p.goal === 'diet') {
-    let rate = DIET_LEVELS[p.dietLevel].kgPerWeek;
-    if (p.ageYears < ADULT_AGE && rate > 0.25) {
-      rate = 0.25;
-      warnings.push('Usia di bawah 18 tahun: defisit dibatasi ke mode Ringan karena tubuh masih bertumbuh. Konsultasikan ke dokter/ahli gizi.');
-    }
-    if (bmi(p) < 18.5) warnings.push('BMI kamu sudah di bawah normal. Menurunkan berat lagi tidak disarankan.');
-    return { kgPerWeek: -rate, warnings };
-  }
-  let rate = BULK_LEVELS[p.bulkLevel].kgPerWeek;
-  if (p.ageYears < ADULT_AGE && rate > 0.4) rate = 0.4;
-  return { kgPerWeek: rate, warnings };
-}
-
-export function computePlan(p: Profile): Plan {
-  const b = bmr(p);
-  const t = tdee(p);
-  const { kgPerWeek, warnings } = effectiveRate(p);
-  const requested = (kgPerWeek * KCAL_PER_KG) / 7;
-  let target = t + requested;
-  let floored = false;
-  const floor = ABSOLUTE_FLOOR[p.sex];
-  if (target < floor) {
-    target = floor;
-    floored = true;
-    warnings.push(`Target dinaikkan ke ${floor} kkal, batas bawah aplikasi untuk ${p.sex}. Di bawah itu sulit memenuhi kebutuhan gizi dasar.`);
-  }
-  const belowBmr = target < b;
-  if (p.goal === 'diet' && p.dietLevel === 'ekstrem') {
-    warnings.push('Mode Ekstrem: gunakan maksimal 4–6 minggu, prioritaskan protein dan latihan beban, lalu kembali ke mode Sedang. Hindari bila hamil, menyusui, punya penyakit kronis, atau riwayat gangguan makan.');
-  }
-  if (belowBmr) warnings.push('Target berada di bawah BMR (energi istirahatmu). Wajar untuk jangka pendek, tapi pantau rasa lelah, pusing, dan kualitas tidur.');
-  if (p.goal === 'bulking' && p.bulkLevel === 'agresif') warnings.push('Surplus besar: sebagian kenaikan berat akan berupa lemak. Lakukan latihan beban rutin agar surplus jadi otot.');
-
-  target = round(target, 10);
-  let custom = false;
-  if (p.customKcal && Number.isFinite(p.customKcal)) {
-    target = round(Math.min(8000, Math.max(500, p.customKcal)), 10);
-    custom = true;
-    warnings.length = 0;
-    if (target < floor) warnings.push(`Target manual ${target} kkal di bawah batas aman umum (${floor} kkal untuk ${p.sex}). Lakukan hanya jangka pendek dan sebaiknya dengan pengawasan tenaga kesehatan.`);
-    if (target < b) warnings.push('Target manual berada di bawah BMR (energi istirahatmu). Pantau rasa lelah, pusing, dan kualitas tidur.');
-  }
-  const delta = target - round(t, 10);
-
-  // Protein: per kg berat. Untuk BMI >= 30 pakai berat badan pada BMI 25 agar tidak berlebihan.
-  const h = p.heightCm / 100;
-  const refWeight = bmi(p) >= 30 ? 25 * h * h : p.weightKg;
-  const proteinPerKg = p.goal === 'diet' ? (p.dietLevel === 'agresif' || p.dietLevel === 'ekstrem' ? 2.2 : 1.8) : p.goal === 'bulking' ? 1.8 : 1.4;
-  const proteinG = round(refWeight * proteinPerKg);
-  // Lemak: 25% energi, minimal 0,6 g/kg.
-  const fatG = round(Math.max((target * 0.25) / 9, 0.6 * refWeight));
-  const carbG = Math.max(0, round((target - proteinG * 4 - fatG * 9) / 4));
-
-  const activityBonus = { sedentari: 0, ringan: 250, sedang: 500, berat: 750, sangat_berat: 1000 }[p.activity];
-  const autoWater = round(Math.min(5000, Math.max(1500, p.weightKg * 30 + activityBonus)), 50);
-
-  let weeksToTarget: number | null = null;
-  if (p.targetWeightKg && kgPerWeek !== 0) {
-    const realRate = (delta * 7) / KCAL_PER_KG;
-    const diff = p.targetWeightKg - p.weightKg;
-    if (realRate !== 0 && Math.sign(diff) === Math.sign(realRate)) weeksToTarget = Math.ceil(Math.abs(diff / realRate));
-  }
-
+/**
+ * Fail closed for every profile, including saved overrides, invalid values and minors.
+ * Numeric fields are zero sentinels for legacy type compatibility. They must never render as
+ * nutrition targets, denominators, budgets or health advice while trackingOnly is true.
+ * No changes are made to profile or its historical data.
+ */
+export function computePlan(_p: Profile): Plan {
   return {
-    bmr: round(b),
-    tdee: round(t),
-    targetKcal: target,
-    deltaKcal: delta,
-    requestedDeltaKcal: round(requested),
-    kgPerWeek: round((delta * 7) / KCAL_PER_KG, 0.01),
-    proteinG,
-    fatG,
-    carbG,
-    waterMl: p.waterTargetMl ?? autoWater,
-    floored: custom ? false : floored,
-    belowBmr: target < b,
-    custom,
-    weeksToTarget,
-    warnings,
+    trackingOnly: true,
+    bmr: 0, tdee: 0, targetKcal: 0, custom: false, deltaKcal: 0,
+    requestedDeltaKcal: 0, kgPerWeek: 0, proteinG: 0, fatG: 0, carbG: 0,
+    waterMl: 0, floored: false, belowBmr: false, weeksToTarget: null,
+    warnings: ['Target otomatis dan rekomendasi dinonaktifkan sementara untuk kajian keselamatan. Catatan makanan dan hidrasi tetap tersedia.'],
   };
 }
 
@@ -257,7 +152,7 @@ export const DEFAULT_PROFILE: Profile = {
   weightKg: 70,
   activity: 'ringan',
   persona: 'kantoran',
-  goal: 'diet',
+  goal: 'jaga',
   dietLevel: 'sedang',
   bulkLevel: 'standar',
   targetWeightKg: null,

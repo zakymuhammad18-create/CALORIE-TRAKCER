@@ -1,28 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { dailyWindow, endFast, fastStatus, fmtDur, startFast, streak } from './fasting';
-import { DEFAULT_FASTING } from './metabolic';
+import { DEFAULT_FASTING, FASTING_PRESETS } from './metabolic';
 
-describe('intermittent fasting', () => {
-  it('puasa 36 jam dengan jendela makan 45 menit', () => {
-    const s0 = { ...DEFAULT_FASTING, enabled: true, fastHours: 36, eatMinutes: 45 };
-    const t0 = Date.parse('2026-11-01T20:00:00Z');
-    const s1 = startFast(s0, new Date(t0));
-    const mid = fastStatus(s1, t0 + 20 * 3_600_000);
-    expect(mid.phase).toBe('puasa');
-    expect(mid.remainingMs).toBe(16 * 3_600_000);
-    expect(mid.targetReached).toBe(false);
-    expect(fastStatus(s1, t0 + 36 * 3_600_000).targetReached).toBe(true);
-    const s2 = endFast(s1, new Date(t0 + 36 * 3_600_000));
-    expect(streak(s2)).toBe(1);
-    const eat = fastStatus(s2, t0 + 36 * 3_600_000 + 30 * 60_000);
-    expect(eat.phase).toBe('makan');
-    expect(eat.remainingMs).toBe(15 * 60_000);
-    expect(fastStatus(s2, t0 + 37 * 3_600_000).phase).toBe('siap');
-    expect(dailyWindow(s0)).toBeNull(); // > 24 jam: bukan jadwal harian
+describe('R1.1 fasting hold', () => {
+  it('legacy enabled status cannot activate a timer or recommendation', () => {
+    const s = { ...DEFAULT_FASTING, enabled: true };
+    expect(startFast(s).enabled).toBe(false);
+    expect(startFast(s).current).toBeNull();
+    expect(fastStatus(s).phase).toBe('off');
+    expect(dailyWindow(s)).toBeNull();
+    expect(streak(s)).toBe(0);
+    expect(FASTING_PRESETS).toEqual([]);
   });
-
-  it('jadwal harian 16:8 dan format durasi', () => {
-    expect(dailyWindow({ ...DEFAULT_FASTING, eatStart: '12:00' })).toEqual({ start: '12:00', end: '20:00' });
-    expect(fmtDur(37 * 3_600_000 + 5 * 60_000)).toBe('1h 13j 5m');
+  it('explicit stop retains previous history and completed record', () => {
+    const old = {start: '2026-01-01T00:00:00Z', end: '2026-01-01T01:00:00Z', targetHours: 1};
+    const current = {start: '2026-01-02T00:00:00Z', end: null, targetHours: 1};
+    const s = { ...DEFAULT_FASTING, enabled: true, current, history: [old] };
+    const next = endFast(s, new Date('2026-01-02T00:30:00Z'));
+    expect(next.enabled).toBe(false);
+    expect(next.current).toBeNull();
+    expect(next.history).toEqual([{...current,end:'2026-01-02T00:30:00.000Z'}, old]);
+    expect(s.current).toEqual(current);
+    expect(fmtDur(65 * 60_000)).toBe('1j 05m');
   });
 });
