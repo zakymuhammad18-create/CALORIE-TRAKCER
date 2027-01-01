@@ -18,8 +18,8 @@ async function load():Promise<Product[]>{
  }));
  const all:Product[]=parts.flat();if(all.length!==m.count)throw Error();return all;
 }
-export function GlobalFoods({pick}:{pick:(f:Food)=>void}){
- const [rows,setRows]=useState<Product[]>([]),[query,setQ]=useState(''),[status,show]=useState('');
+export function GlobalFoods({pick,initialQuery = ''}:{pick:(f:Food)=>void;initialQuery?:string}){
+ const [rows,setRows]=useState<Product[]>([]),[query,setQ]=useState(initialQuery),[status,show]=useState('');
  const found=useMemo(()=>{
  const q=normalize(query);if(q.length<2)return [];
  const terms=q.split(' '),matches:Product[]=[];
