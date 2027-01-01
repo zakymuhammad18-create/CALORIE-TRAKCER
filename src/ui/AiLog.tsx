@@ -1,3 +1,5 @@
+import {photoDraft,reconcileMeal} from '../lib/photo-draft';
+import {deviceRegions} from '../lib/device-food';
 import {readPhoto,type VisionResult} from '../lib/vision';
 import {PlateReview,manualPlate} from './PlateReview';
 import {PLATES} from '../lib/plates';
@@ -71,45 +73,80 @@ export function AiPanel({api,initialText='',onLabelManual}: {api:LogApi;initialT
   const [selected,setSelected]=useState<Food|null>(null),[showDraft,setShowDraft]=useState(false),[version,setVersion]=useState(0);
   const [draftPending,setDraftPending]=useState(false);
   const [consent,setConsent]=useState(false),[preview,setPreview]=useState<string|null>(null),[err,setErr]=useState('');
+  const [lite,setLite]=useState(false);
+  const reviewRef=useRef<HTMLDivElement>(null);
+  const imageRef=useRef<HTMLImageElement>(null);
   const request=useRef(0), scan=useRef<AbortController|null>(null), file=useRef<File|null>(null);
   const [reading,busyScan]=useState(false),[plate,setPlate]=useState<VisionResult|null>(null),[manual,setManual]=useState(false);
+  useEffect(()=>{if(plate)reviewRef.current?.scrollIntoView({block:'start'})},[plate]);
+  const picker=useRef<HTMLInputElement>(null);
+  function choosePhoto(camera:boolean){
+    const input=picker.current;
+    if(!input||reading||draftPending)return;
+    if(camera)input.setAttribute('capture','environment');
+    else input.removeAttribute('capture');
+    input.click();
+  }
   async function recognize(){
-    if(!file.current||!consent||reading||draftPending)return;
+    if(!file.current||!preview||!consent||scan.current||reading||draftPending)return;
     const ctl=new AbortController();scan.current=ctl;busyScan(true);setErr('');setPlate(null);setShowDraft(false);
-    try {const r=await readPhoto(file.current,mode,ctl.signal);if(!ctl.signal.aborted){setManual(false);setPlate(r)}}
-    catch(e){if(!ctl.signal.aborted)setErr((e as Error).message)}
-    finally{if(scan.current===ctl){busyScan(false);scan.current=null;file.current=null;setConsent(false);setPreview(null)}}
+    try {
+      let r:VisionResult;
+      let simple=false;
+      if(mode==='label'){
+        r=await readPhoto(file.current,mode,ctl.signal);
+      }else{
+        try{
+          if(!('LanguageModel' in globalThis))throw Error();
+          r=reconcileMeal(await readPhoto(file.current,mode,ctl.signal),api.foods);
+        }catch{
+          ctl.signal.throwIfAborted();
+          const img=imageRef.current;
+          if(!img)throw Error('Pilih ulang foto.');
+          await img.decode();
+          r=photoDraft(await deviceRegions(img,ctl.signal),api.foods);
+          simple=true;
+        }
+      }
+      if(!ctl.signal.aborted){
+        setLite(simple);setManual(false);setPlate(r);setVersion(v=>v+1);file.current=null;
+      }}
+    catch(e){if(!ctl.signal.aborted)setErr(mode==='label'?'Label belum bisa dibaca. Coba foto lain atau pilih Buat produk dari label.':(e as Error).message)}
+    finally{if(scan.current===ctl){busyScan(false);scan.current=null;setConsent(false)}}
   }
 
   useEffect(()=>()=>{request.current++;scan.current?.abort();file.current=null;},[]);
-  function clearPhoto(){scan.current?.abort();file.current=null;request.current++;setPreview(null);setConsent(false);}
+  function clearPhoto(){if(draftPending)return;scan.current?.abort();file.current=null;request.current++;setPreview(null);setConsent(false);}
   const matches=useMemo(()=>query.trim().length>=2?search(api.index,query,6,[],{partial:false,typo:false}):[],[api.index,query]);
   const item=selected?catalogItem(selected):null;
   function changeMode(v:Mode){if(draftPending)return;setPlate(null);setMode(v);setSelected(null);setShowDraft(false);clearPhoto();setErr('');}
   return <div className="ai-panel">
     <div className="card ai-input">
       <div className="seg" aria-label="Jenis draft">{(['meal','label'] as const).map(v=><button disabled={draftPending||reading} key={v} aria-pressed={v===mode} className={v===mode?'on':''} onClick={()=>changeMode(v)}>{v==='meal'?'Hidangan':'Label gizi'}</button>)}</div>
-      <p className="muted small">Model gambar di perangkat dapat membaca foto jika sudah tersedia. Foto tetap di perangkat dan dilepas setelah pemindaian. Periksa perkiraan sebelum mencatat.</p>
-      <label className="check"><input type="checkbox" checked={consent} onChange={e=>{if(e.target.checked)setConsent(true);else clearPhoto();}}/> Izinkan pratinjau foto sementara dan analisis di perangkat.</label>
-      <label className="ai-photo">{preview?<img src={preview} alt="Referensi foto lokal"/>:<span>Pilih foto referensi (opsional)</span>}
-        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!consent||reading||draftPending} onChange={async e=>{
+      <p className="muted small">Pilih foto makanan atau label gizi. Pratinjau dibuat di perangkat. {mode==='meal'?'Ambil foto sedikit miring dari atas. Tampilkan seluruh piring dan sendok sebagai pembanding. Berat hanya perkiraan. Konfirmasi porsi yang dimakan.':'Foto label dari depan, tanpa pantulan. Sertakan takaran saji dan seluruh kolom gizi.'}</p>
+      {mode==='meal'?<p className="small">Pemindai beta · Model ringan mengenali sebagian buah, sayur, dan makanan umum. Untuk hidangan campur, periksa setiap usulan. Porsi katalog perlu disesuaikan.</p>:<p className="small">Pembacaan otomatis label memerlukan model bawaan browser. Jika belum tersedia, masukkan satu kolom label dengan buffer 0%.</p>}
+      <div className="grid2"><button className="btn soft" disabled={reading||draftPending} onClick={()=>choosePhoto(true)}>Buka kamera</button>
+        <button className="btn soft" disabled={reading||draftPending} onClick={()=>choosePhoto(false)}>Pilih dari galeri</button></div>
+      {preview&&<div className="ai-photo"><img ref={imageRef} src={preview} alt="Referensi foto lokal" style={{objectFit:'contain'}}/></div>}
+        <input hidden ref={picker} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" disabled={reading||draftPending} onChange={async e=>{
           const f=e.target.files?.[0];e.target.value='';const gen=++request.current;setPreview(null);setErr('');
-          file.current=null;setPlate(null);if(!f)return;
-          try{const p=await imageToPayload(f);if(gen===request.current){file.current=f;setPreview('data:'+p.mime+';base64,'+p.data);}}
-          catch{if(gen===request.current)setErr('Foto tidak dapat dibaca. Gunakan JPG, PNG atau WebP yang valid, atau lanjutkan manual.');}
-        }}/></label>
-      {preview&&<button className="btn primary block" disabled={reading||draftPending} onClick={recognize}>{reading?'Membaca foto…':mode==='label'?'Baca label di perangkat':'Kenali isi piring'}</button>}
-      {preview&&<button className="link"  onClick={clearPhoto}>Hapus foto referensi</button>}
-      {err&&<p role="alert" className="err">{err}</p>}
+          file.current=null;setConsent(false);setPlate(null);setShowDraft(false);if(!f)return;
+          try{const p=await imageToPayload(f,mode==='label'?1800:1280);if(gen===request.current){file.current=new File([Uint8Array.from(atob(p.data),x=>x.charCodeAt(0))],'meal.jpg',{type:p.mime});setPreview('data:'+p.mime+';base64,'+p.data);}}
+          catch{if(gen===request.current)setErr('Foto tidak dapat dibaca. Gunakan JPG, PNG atau WebP hingga 12 MB. Jika HEIC tidak didukung perangkat ini, ekspor sebagai JPG.');}
+        }}/>
+       {preview&&file.current&&<label className="check"><input type="checkbox" disabled={reading||draftPending} checked={consent} onChange={e=>setConsent(e.target.checked)}/>Izinkan analisis di perangkat. Foto tetap lokal. {mode==='meal'?'Jika perlu, browser mengunduh model dari Google dan jsDelivr (sekitar 7 MB). Kedua layanan dapat melihat alamat IP.':''}</label>}
+      {preview&&file.current&&<button className="btn primary block" disabled={!consent||reading||draftPending} onClick={recognize}>{reading?'Membaca foto…':mode==='label'?'Baca label':'Kenali isi piring'}</button>}
+      {preview&&<button className="link" disabled={draftPending} onClick={clearPhoto}>{reading?'Batalkan pemindaian':'Hapus foto referensi'}</button>}
+      {reading&&<p role="status">Membaca foto… {mode==='meal'?'Unduhan pertama dapat memerlukan waktu satu menit.':''}</p>}{err&&<p role="alert" className="err">{err} {preview?'Setujui kembali untuk mengulang.':''}</p>}
       {mode==='meal'?<>
-        <label>Urai menu secara manual<select value="" disabled={draftPending||reading} onChange={e=>{if(!e.target.value)return;setShowDraft(false);setManual(true);setPlate(manualPlate(e.target.value));setVersion(v=>v+1);setErr('')}}><option value="">Pilih menu, misalnya bubur ayam</option>{PLATES.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+        <label>Urai menu secara manual<select value="" disabled={draftPending||reading} onChange={e=>{if(!e.target.value)return;setShowDraft(false);setLite(false);setManual(true);setPlate(manualPlate(e.target.value));setVersion(v=>v+1);setErr('')}}><option value="">Pilih menu, misalnya bubur ayam</option>{PLATES.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
         <label>Cari satu komponen di katalog lokal<input value={query} onChange={e=>{setQuery(e.target.value);setSelected(null);setShowDraft(false);}} maxLength={120} disabled={draftPending||reading}/></label>
         {matches.map(f=><button disabled={draftPending||reading} className="btn soft block" key={f.id} onClick={()=>{setPlate(null);setSelected(f);setShowDraft(true);setVersion(v=>v+1);}}>{f.n}{f.m?' · '+f.m:''}</button>)}
         {query.trim().length>=2&&!matches.length&&<p className="muted small">Tidak ada padanan pasti. Isi komponen sendiri, tanpa menebak nutrisi.</p>}
       </>:<button disabled={draftPending||reading} className="link" onClick={()=>{clearPhoto();onLabelManual();}}>Buat produk dari label untuk dipakai lagi</button>}
       <button disabled={draftPending||reading} className="btn soft block" onClick={()=>{setPlate(null);setSelected(null);setShowDraft(true);setVersion(v=>v+1);}}>Isi draft manual</button>
     </div>
-    {plate&&<PlateReview key={version} api={api} base={plate} manual={manual} label={mode==='label'} lock={setDraftPending} done={()=>{clearPhoto();setPlate(null);api.notify('Isi piring tercatat')}}/>}
+    <div ref={reviewRef}/>{plate&&<PlateReview key={version} api={api} base={plate} lite={lite} manual={manual} label={mode==='label'} lock={setDraftPending} done={()=>{clearPhoto();setPlate(null);api.notify('Isi piring tercatat')}}/>}
     {draftPending&&<p className="warn small">Periksa penyimpanan sebelum meninggalkan halaman. Jika belum terkonfirmasi, ulangi draft yang sama; jangan membuat draft baru.</p>}
     {showDraft&&<DraftEditor key={version} candidate={item??undefined} label={mode==='label'} date={api.date} slotHint={api.slotHint} save={api.saveLog} cloud={api.canShare} onPending={setDraftPending} onDone={()=>{clearPhoto();api.notify('Draft tercatat');setShowDraft(false);}}/>}
   </div>;

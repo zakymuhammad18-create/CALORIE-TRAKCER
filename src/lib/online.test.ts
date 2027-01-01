@@ -135,7 +135,7 @@ describe('onlineSourceTag', () => {
       .toBe('Estimasi AI · rujukan gofood.co.id');
   });
   it('OFF = label kemasan', () => {
-    expect(onlineSourceTag(food('off-1', 'X'), 'off')).toEqual({ text: 'Label kemasan · Open Food Facts', official: true });
+    expect(onlineSourceTag(food('off-1', 'X'), 'off')).toEqual({ text: 'Konfirmasi label · Open Food Facts', official: false });
   });
   it('komunitas: asal dari id', () => {
     expect(onlineSourceTag(food('c-off-1', 'X'), 'community').text).toBe('Komunitas · label kemasan');

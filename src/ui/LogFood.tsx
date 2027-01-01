@@ -1,3 +1,5 @@
+import {MerchantMenu} from './MerchantMenu';
+import {findReferences, merchantCandidates} from '../lib/merchant';
 import {GlobalFoods} from './GlobalFoods';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type LogEntry, MEAL_SLOTS, type MealSlot, slotForHour } from '../data/types';
@@ -38,7 +40,11 @@ export function LogFood({ api }: { api: LogApi }) {
   const askAi = (text: string) => { setAiSeed((x) => ({ n: x.n + 1, text, auto: false })); setView('ai'); };
   const inputRef = useRef<HTMLInputElement>(null);
   const qKey = normalize(q);
-  const online = useOnlineSearch(q, api.canShare);
+  const online = useOnlineSearch(q);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuCount = useMemo(() => merchantCandidates(q).length, [q]);
+  const off = online.state.off;
+  const offerCatalog = off.s === 'error' || (off.s === 'done' && (!off.items.length || off.stale));
 
   useEffect(() => { if (api.canShare) inputRef.current?.focus(); }, [api.canShare]);
 
@@ -80,20 +86,43 @@ export function LogFood({ api }: { api: LogApi }) {
         ))}
       </div>
 
-      {view === 'global' ? <GlobalFoods pick={setPicked}/> : view === 'ai' ? (
+      {view === 'global' ? <GlobalFoods pick={setPicked} initialQuery={typed.slice(0, 80)}/> : view === 'ai' ? (
         <AiPanel key={aiSeed.n} api={api} initialText={aiSeed.text} onLabelManual={() => setView('buat')} />
       ) : view === 'buat' ? (
         <CustomFoodForm label={label} initialName={q} onSave={async (f) => { await api.saveCustomFood(f); setLabel(null); setPicked(f); setView('cari'); }} />
       ) : isSearch ? (
         <>
           {typed.length < 2 && <p className="muted">Ketik minimal 2 huruf. Bisa pakai sebutan sehari-hari seperti “mekdi”, “nasgor”, “es teh”.</p>}
+          {typed.length >= 2 && typed.length <= 80 && (
+            <div className="online-box">
+              {menuCount > 0 && (
+                <button className="link" onClick={() => { menuRef.current?.focus(); menuRef.current?.scrollIntoView({block: 'start'}); }}>
+                  Lihat {menuCount} menu yang cocok dan sumber merchant ↓
+                </button>
+              )}
+              <OnlineResults key={qKey} api={api} q={typed} local={found.items} online={online} onPick={setPicked} />
+              {offerCatalog && !menuCount && (
+                <button className="btn soft block" onClick={() => setView('global')}>
+                  Cari “{typed}” di katalog USDA · produk AS
+                </button>
+              )}
+              <p><a href={'https://www.google.com/search?q='+encodeURIComponent(typed+' menu resmi informasi gizi Indonesia')} target="_blank" rel="noreferrer">Cari menu di Google (kirim kata pencarian)</a></p>
+              <button className="btn soft ai-ask" onClick={() => askAi(q)}>Tidak ada yang pas? Periksa draft lokal untuk “{typed}”</button>
+              <p className="muted small">Atau <button className="link" onClick={() => setView('buat')}>buat makanan sendiri</button> dari label kemasan atau info gerai.</p>
+            </div>
+          )}
+          {menuCount > 0 && (
+            <div tabIndex={-1} ref={menuRef}>
+              <MerchantMenu q={typed} foods={api.foods} pick={setPicked} edit={name=>{setQ(name);setLabel(null);setView('buat')}}/>
+            </div>
+          )}
           {fixed && (
             <p className="fix-note" role="status">
               {found.exact > 0 ? 'Termasuk hasil untuk' : 'Menampilkan hasil untuk'} “<b>{fixed}</b>” <span>(dari “{typed}”)</span>
             </p>
           )}
           {typed.length >= 2 && found.items.length === 0 && (
-            <p className="muted small">Belum ketemu “{typed}” di database. {!api.canShare ? 'Pilih + Buat sendiri untuk memasukkan angka pada label.' : typed.length >= 3 ? 'Pilih pencarian online bila bersedia mengirim kata pencarian.' : 'Coba ejaan lain atau cari online.'}</p>
+            <p className="muted small">Belum ketemu “{typed}” di katalog utama. {typed.length>80 ? 'Batasi pencarian online hingga 80 karakter.' : typed.length >= 3 ? 'Pilih pencarian online bila bersedia mengirim kata pencarian.' : 'Coba ejaan lain atau cari online.'}</p>
           )}
           {main.length > 0 && (
             <ul className="food-list">
@@ -107,13 +136,6 @@ export function LogFood({ api }: { api: LogApi }) {
                 {similar.map((f) => <FoodRow key={f.id} f={f} fav={api.favorites.has(f.id)} onPick={() => setPicked(f)} />)}
               </ul>
             </>
-          )}
-          {api.canShare && typed.length >= 2 && (
-            <div className="online-box">
-              <OnlineResults key={qKey} api={api} q={typed} local={found.items} online={online} onPick={setPicked} />
-              <button className="btn soft ai-ask" onClick={() => askAi(q)}>Tidak ada yang pas? Periksa draft lokal untuk “{typed}”</button>
-              <p className="muted small">Atau <button className="link" onClick={() => setView('buat')}>buat makanan sendiri</button> dari label kemasan atau info gerai.</p>
-            </div>
           )}
         </>
       ) : (
@@ -137,7 +159,7 @@ export function LogFood({ api }: { api: LogApi }) {
 type SrcState =
   | { s: 'idle' }
   | { s: 'loading' }
-  | { s: 'done'; items: Food[]; grounded?: boolean; html?: string | null; sources?: WebSource[]; notFood?: boolean; partial?: boolean }
+  | { s: 'done'; items: Food[]; grounded?: boolean; html?: string | null; sources?: WebSource[]; notFood?: boolean; partial?: boolean; stale?: true }
   | { s: 'error'; msg: string }
   | { s: 'login' };
 type OnlineState = Record<OnlineSourceId, SrcState>;
@@ -153,7 +175,7 @@ interface OnlineSearch {
  * Status & permintaan per sumber. Tiap sumber punya AbortController sendiri: query berubah / komponen
  * dilepas → semua dibatalkan; hasil yang datang terlambat (controller sudah diganti) diabaikan.
  */
-function useOnlineSearch(q: string, canShare: boolean): OnlineSearch {
+function useOnlineSearch(q: string): OnlineSearch {
   const qKey = normalize(q);
   // Status disimpan bersama query-nya: begitu query berubah, status lama langsung tidak terpakai
   // (tidak ada satu frame pun hasil query lama tampil di bawah query baru).
@@ -182,26 +204,26 @@ function useOnlineSearch(q: string, canShare: boolean): OnlineSearch {
     started.current[src] = key;
     const put = (v: SrcState) =>
       setStore((o) => ({ key, src: { ...(o.key === key ? o.src : ONLINE_IDLE), [src]: v } }));
-    if (src !== 'off') return; // provider/komunitas ditahan sampai release gate
-    if (!canShare) {
-      // Mode lokal: web butuh login (401), komunitas khusus akun → tidak dipanggil.
-      return;
-    }
+    if(src==='community')return;
     ctrls.current[src]?.abort();
     const ctrl = new AbortController();
     ctrls.current[src] = ctrl;
     put({ s: 'loading' });
     const query = raw.trim();
-    const job: Promise<SrcState> = searchOffDetailed(query, ctrl.signal)
-      .then((r) => ({ s: 'done', items: r.items, partial: r.failedSources.length > 0 }));
+    const timeout = src==='web' ? setTimeout(()=>ctrl.abort(),9000):undefined;
+    const job: Promise<SrcState> = src==='web'
+      ?findReferences(query,ctrl.signal).then((sources)=>({s:'done' as const,items:[],sources}))
+      .catch(()=>({s:'error' as const,msg:ctrl.signal.aborted?'Waktu pencarian referensi habis. Coba lagi.':navigator.onLine===false?'Perangkat offline. Hasil lokal tetap tersedia.':'Referensi belum dapat dimuat. Coba lagi.'})).finally(()=>clearTimeout(timeout))
+      : searchOffDetailed(query, ctrl.signal)
+      .then((r) => ({ s: 'done', items: r.items, stale:r.stale, partial: r.failedSources.length > 0 }));
     job.then(
-      (v) => { if (ctrls.current[src] === ctrl && !ctrl.signal.aborted) put(v); },
+      (v) => { if (ctrls.current[src] === ctrl && (src==='web'||!ctrl.signal.aborted)) put(v); },
       (e: unknown) => {
         if (ctrls.current[src] !== ctrl || ctrl.signal.aborted || isAbortError(e)) return;
         put({ s: 'error', msg: e instanceof Error && e.message ? e.message : 'Pencarian gagal. Coba lagi.' });
       },
     );
-  }, [canShare]);
+  }, []);
 
   return { state, run };
 }
@@ -209,7 +231,7 @@ function useOnlineSearch(q: string, canShare: boolean): OnlineSearch {
 const SRC_META: Record<OnlineSourceId, { icon: string; title: string; loading: string }> = {
   community: { icon: '👥', title: 'Database komunitas', loading: 'Mencari menu yang dibagikan pengguna…' },
   off: { icon: '📦', title: 'Produk kemasan · Open Food Facts', loading: 'Mencari produk kemasan…' },
-  web: { icon: '🌐', title: 'Menu restoran & kaki lima · web', loading: 'Mencari info gizi menu di web… bisa sampai 30 detik' },
+  web: { icon: '🌐', title: 'Referensi nama · Wikipedia Indonesia', loading: 'Mencari artikel…' },
 };
 
 const SHOW_FIRST = 5;
@@ -224,20 +246,20 @@ function OnlineResults({ api, q, local, online, onPick }: {
     () => mergeOnline(local, { community: doneItems(state.community), off: doneItems(state.off), web: doneItems(state.web) }),
     [local, state],
   );
-  const sources: OnlineSourceId[] = ['off'];
+  const sources: OnlineSourceId[] = ['web','off'];
   const started = ONLINE_SOURCES.some((s) => state[s].s !== 'idle');
   const busy = ONLINE_SOURCES.some((s) => state[s].s === 'loading');
   const runPlan = (plan: OnlinePlan) => {
     for (const s of ONLINE_SOURCES) if (plan[s]) run(s, true);
   };
-  const manual = { ...manualPlan(q, api.canShare), community: false, web: false };
+  const manual = { ...manualPlan(q, api.canShare), community: false, web: manualPlan(q,true).web };
   const canManual = ONLINE_SOURCES.some((s) => manual[s]);
 
   if (!started) {
     return (
       <button className="btn soft online-go" disabled={!canManual} onClick={() => runPlan(manual)}>
         🌐 Cari “{q}” online
-        <small>{'Kirim kata pencarian ke Open Food Facts; jangan sertakan informasi pribadi.'}</small>
+        <small>{'Kirim kata pencarian ke Open Food Facts dan Wikipedia. Hindari data pribadi.'}</small>
       </button>
     );
   }
@@ -250,10 +272,10 @@ function OnlineResults({ api, q, local, online, onPick }: {
       </div>
       {sources.map((src) => {
         // Mode lokal: pencarian web butuh akun (401) → ajakan masuk, bukan error merah.
-        const st: SrcState = src === 'web' && !api.canShare ? { s: 'login' } : state[src];
+        const st: SrcState = state[src];
         const items = merged.items[src];
         const hidden = merged.hidden[src];
-        const status = statusOf(src, st, items.length, hidden);
+        const status = src==='web' && st.s==='done' ? {text:st.sources?.length?'Periksa kecocokan. Artikel tidak dipakai sebagai sumber nilai gizi.':'Tidak ada artikel terkait.',tone:'hint'}:statusOf(src, st, items.length, hidden);
         const shown = more[src] ? items : items.slice(0, SHOW_FIRST);
         return (
           <div key={src} className={`src src-${st.s}`} data-src={src}>
@@ -266,10 +288,11 @@ function OnlineResults({ api, q, local, online, onPick }: {
                   {status.text}
                 </small>
               </div>
-              {(st.s === 'error' || st.s === 'idle') && (
-                <button className="btn soft sm" onClick={() => run(src, true)}>{st.s === 'error' ? 'Coba lagi' : 'Cari'}</button>
+              {(st.s === 'error' || st.s === 'idle' || (st.s==='done' && st.stale)) && (
+                <button className="btn soft sm" onClick={() => run(src, true)}>{st.s === 'idle' ? 'Cari' : 'Coba lagi'}</button>
               )}
             </div>
+            {src==='web'&&st.s==='done'&&st.sources?.map(link=><p key={link.uri}><a href={link.uri} target="_blank" rel="noreferrer">{link.title}</a></p>)}
             {shown.length > 0 && (
               <ul className="food-list">
                 {shown.map((f) => <FoodRow key={f.id} f={f} fav={api.favorites.has(f.id)} onPick={() => onPick(f)} tag={onlineSourceTag(f, src)} />)}
@@ -301,14 +324,15 @@ function statusOf(src: OnlineSourceId, st: SrcState, shown: number, hidden: numb
     case 'error':
       return { text: st.msg, tone: 'err' };
     case 'done': {
+      if(st.stale)return {text:'Sumber sedang tidak tersedia. Hasil tersimpan kurang dari 24 jam lalu. Periksa label.',tone:'hint'};
       if (shown > 0) {
-        const extra = [hidden > 0 ? `${hidden} sudah ada di atas` : '', src === 'web' && st.grounded ? 'via Google Search' : ''].filter(Boolean);
+        const extra = [hidden > 0 ? `${hidden} hasil serupa disembunyikan` : '', src === 'web' && st.grounded ? 'via Google Search' : ''].filter(Boolean);
         return { text: [`${shown} hasil`, ...extra].join(' · '), tone: 'ok' };
       }
-      if (hidden > 0) return { text: 'Sudah ada di hasil atas', tone: '' };
+      if (hidden > 0) return { text: 'Hasil serupa disembunyikan. Periksa katalog utama.', tone: '' };
       if (src === 'community') return { text: 'Belum ada yang membagikan menu ini', tone: '' };
       if (src === 'off') {
-        return { text: st.partial ? 'Tidak ketemu (sebagian server sedang gangguan)' : 'Tidak ada produk dengan data gizi lengkap', tone: '' };
+        return { text: st.partial ? 'Belum ada kecocokan. Sebagian sumber tidak merespons.' : 'Tidak ada produk dengan data gizi lengkap', tone: '' };
       }
       return { text: st.notFood ? 'Sepertinya bukan nama makanan/minuman' : 'Info gizinya tidak ketemu di web', tone: '' };
     }
@@ -423,7 +447,7 @@ function FoodForm({ api, food, entry, onDone }: { api: LogApi; food: Food; entry
     setBusy(true);
     try {
       // A private copy only. No publishing from the diary.
-      await rememberOnlineFood(food, {
+      if(api.canShare) await rememberOnlineFood(food, {
         isKnown: (id) => api.foods.some((f) => f.id === id),
         saveCustomFood: api.saveCustomFood,
       });

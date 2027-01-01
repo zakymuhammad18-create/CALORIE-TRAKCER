@@ -1,0 +1,24 @@
+[
+  {
+    "merchant":"Chikuro", "market":"ID", "date":"2026-12-31", "url":"https://chikuro.com/",
+    "aliases":["chikur","chikoru","chikro","cikuro","chikuru","chikuroo"],
+    "menus":[
+      {"name":"Chiro Medium (18 cm)","ref":"hOZv_qHNa"},
+      {"name":"Chiro Large (25 cm)","ref":"hOZv_qHNa"},
+      {"name":"Chiro Super Large (30 cm)","ref":"hOZv_qHNa"},
+      {"name":"Aburi Chiro","ref":"hOZv_qHNa"},
+      {"name":"Gyuro (18 cm)"},{"name":"Norimaki Chicken"},{"name":"Satsuro - Age"},
+      {"name":"Tamagochi"},{"name":"Potaro Crunchy Fries","ref":"uLP6GUiF8"},
+      {"name":"Japanese Ocha Green Tea"}
+    ]
+  },
+  {
+    "merchant":"McDonald's", "market":"ID", "date":"2026-12-31", "url":"https://www.mcdonalds.co.id/menu/",
+    "aliases":["mcd","mcdonalds","mcdonald","mekdi"],
+    "menus":[
+      {"name":"Big Mac"},{"name":"Double Big Mac"},{"name":"Hotcakes 2 pcs"},
+      {"name":"Hotcakes 3 pcs"},{"name":"Nasi Uduk McD"},{"name":"Bubur Ayam McD"},
+      {"name":"Chicken Muffin"},{"name":"Spicy Chicken Bites"}
+    ]
+  }
+]
